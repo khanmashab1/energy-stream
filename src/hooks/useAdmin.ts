@@ -16,6 +16,8 @@ interface UseAdminReturn {
   fetchUsers: () => Promise<void>;
   createUser: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   deleteUser: (userId: string) => Promise<{ success: boolean; error?: string }>;
+  updateRole: (userId: string, role: 'admin' | 'user') => Promise<{ success: boolean; error?: string }>;
+  resetPassword: (userId: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 export const useAdmin = (): UseAdminReturn => {
@@ -83,6 +85,31 @@ export const useAdmin = (): UseAdminReturn => {
     return { success: true };
   }, [fetchUsers]);
 
+  const updateRole = useCallback(async (userId: string, role: 'admin' | 'user') => {
+    const { data, error } = await supabase.functions.invoke('admin-manage-users', {
+      body: { action: 'update-role', userId, role },
+    });
+
+    if (error || !data?.success) {
+      return { success: false, error: data?.error || error?.message || 'Failed to update role' };
+    }
+
+    await fetchUsers();
+    return { success: true };
+  }, [fetchUsers]);
+
+  const resetPassword = useCallback(async (userId: string, newPassword: string) => {
+    const { data, error } = await supabase.functions.invoke('admin-manage-users', {
+      body: { action: 'reset-password', userId, newPassword },
+    });
+
+    if (error || !data?.success) {
+      return { success: false, error: data?.error || error?.message || 'Failed to reset password' };
+    }
+
+    return { success: true };
+  }, []);
+
   return {
     isAdmin,
     isLoading,
@@ -90,5 +117,7 @@ export const useAdmin = (): UseAdminReturn => {
     fetchUsers,
     createUser,
     deleteUser,
+    updateRole,
+    resetPassword,
   };
 };
