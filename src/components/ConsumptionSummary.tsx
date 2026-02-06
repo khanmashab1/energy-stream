@@ -77,45 +77,40 @@ const StatCard = ({
 
 export const ConsumptionSummary = ({ data, isLoading }: ConsumptionSummaryProps) => {
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
-  const now = new Date();
 
-  const filteredData = useMemo(() => {
+  const { filteredData, periodLabel } = useMemo(() => {
+    const now = new Date();
     let start: Date;
     let end: Date;
+    let label: string;
 
     switch (period) {
       case 'daily':
         start = startOfDay(now);
         end = endOfDay(now);
+        label = format(now, 'EEEE, MMMM d');
         break;
       case 'weekly':
         start = startOfWeek(now, { weekStartsOn: 1 });
         end = endOfWeek(now, { weekStartsOn: 1 });
+        label = `Week of ${format(start, 'MMM d')}`;
         break;
       case 'monthly':
         start = startOfMonth(now);
         end = endOfMonth(now);
+        label = format(now, 'MMMM yyyy');
         break;
     }
 
-    return data.filter(point => {
+    const filtered = data.filter(point => {
       const pointTime = point.timestamp.getTime();
       return pointTime >= start.getTime() && pointTime <= end.getTime();
     });
-  }, [data, period, now]);
+
+    return { filteredData: filtered, periodLabel: label };
+  }, [data, period]);
 
   const stats = useMemo(() => calculateStats(filteredData), [filteredData]);
-
-  const periodLabel = useMemo(() => {
-    switch (period) {
-      case 'daily':
-        return format(now, 'EEEE, MMMM d');
-      case 'weekly':
-        return `Week of ${format(startOfWeek(now, { weekStartsOn: 1 }), 'MMM d')}`;
-      case 'monthly':
-        return format(now, 'MMMM yyyy');
-    }
-  }, [period, now]);
 
   if (isLoading) {
     return (
