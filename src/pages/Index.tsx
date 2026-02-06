@@ -27,19 +27,23 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* User info and logout */}
-        <div className="flex justify-end mb-4">
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground">{user?.email}</span>
-            <Button variant="outline" size="sm" onClick={signOut}>
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
+    <div className="min-h-screen bg-background">
+      {/* Top bar with user info */}
+      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border/50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-end">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
+              {user?.email}
+            </span>
+            <Button variant="ghost" size="sm" onClick={signOut} className="h-8 px-2 sm:px-3">
+              <LogOut className="w-4 h-4" />
+              <span className="ml-2 hidden sm:inline">Logout</span>
             </Button>
           </div>
         </div>
+      </div>
 
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <DashboardHeader 
           lastUpdated={lastUpdated} 
           isLoading={isLoading} 
@@ -50,12 +54,12 @@ const Index = () => {
         <PowerAlert currentPower={latestData?.power ?? null} threshold={POWER_THRESHOLD} />
 
         {/* Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
           <MetricCard
             title="Voltage"
             value={latestData?.voltage ?? null}
             unit="V"
-            icon={<Zap className="w-5 h-5" />}
+            icon={<Zap className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="voltage"
             isLoading={isLoading && !latestData}
           />
@@ -63,7 +67,7 @@ const Index = () => {
             title="Current"
             value={latestData?.current ?? null}
             unit="A"
-            icon={<Activity className="w-5 h-5" />}
+            icon={<Activity className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="current"
             isLoading={isLoading && !latestData}
           />
@@ -71,7 +75,7 @@ const Index = () => {
             title="Power"
             value={latestData?.power ?? null}
             unit="W"
-            icon={<Gauge className="w-5 h-5" />}
+            icon={<Gauge className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="power"
             isLoading={isLoading && !latestData}
           />
@@ -79,25 +83,25 @@ const Index = () => {
             title="Energy"
             value={latestData?.energy ?? null}
             unit="kWh"
-            icon={<BatteryCharging className="w-5 h-5" />}
+            icon={<BatteryCharging className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="energy"
             isLoading={isLoading && !latestData}
           />
         </div>
 
         {/* Statistics Panel */}
-        <div className="mb-8">
+        <div className="mb-6 sm:mb-8">
           <StatisticsPanel data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
         {/* Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           <EnergyChart
             data={data}
             dataKey="voltage"
             title="Voltage Over Time"
             unit="V"
-            color="hsl(45, 100%, 51%)"
+            color="hsl(43, 96%, 56%)"
             isLoading={isLoading && data.length === 0}
           />
           <EnergyChart
@@ -105,7 +109,7 @@ const Index = () => {
             dataKey="current"
             title="Current Over Time"
             unit="A"
-            color="hsl(191, 100%, 50%)"
+            color="hsl(199, 89%, 48%)"
             isLoading={isLoading && data.length === 0}
           />
           <EnergyChart
@@ -113,7 +117,7 @@ const Index = () => {
             dataKey="power"
             title="Power Over Time"
             unit="W"
-            color="hsl(142, 76%, 46%)"
+            color="hsl(152, 76%, 46%)"
             isLoading={isLoading && data.length === 0}
           />
           <EnergyChart
@@ -121,18 +125,18 @@ const Index = () => {
             dataKey="energy"
             title="Energy Over Time"
             unit="kWh"
-            color="hsl(280, 100%, 65%)"
+            color="hsl(271, 91%, 65%)"
             isLoading={isLoading && data.length === 0}
           />
         </div>
 
         {/* Footer */}
-        <footer className="mt-8 pt-6 border-t border-border text-center text-muted-foreground text-sm">
-          <p>
-            Real-time data from ESP32 Smart Energy Meter • Auto-refresh every 5 seconds
+        <footer className="mt-8 sm:mt-12 pt-6 border-t border-border/50 text-center">
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            ESP32 Smart Energy Meter • Auto-refresh every 5 seconds
           </p>
         </footer>
-      </div>
+      </main>
     </div>
   );
 };

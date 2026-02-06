@@ -1,110 +1,98 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Energy Monitoring Dashboard Design System
-   Dark industrial theme with electric blue accents
-   All colors in HSL format
+/* Energy Monitoring Dashboard - Professional Design System
+   Premium dark theme with electric accents and glassmorphism
 */
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
+    --background: 220 20% 4%;
+    --foreground: 0 0% 98%;
 
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 98%;
+    --card: 220 20% 7%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 220 20% 7%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 191 100% 50%;
-    --primary-foreground: 222 47% 6%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 220 20% 4%;
 
-    --secondary: 222 47% 12%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 220 20% 12%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 222 47% 15%;
-    --muted-foreground: 215 20% 55%;
+    --muted: 220 20% 16%;
+    --muted-foreground: 220 10% 55%;
 
-    --accent: 191 100% 50%;
-    --accent-foreground: 222 47% 6%;
+    --accent: 199 89% 48%;
+    --accent-foreground: 220 20% 4%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 222 47% 18%;
-    --input: 222 47% 18%;
-    --ring: 191 100% 50%;
+    --border: 220 20% 14%;
+    --input: 220 20% 14%;
+    --ring: 199 89% 48%;
 
     --radius: 0.75rem;
 
-    /* Custom energy dashboard tokens */
-    --voltage: 45 100% 51%;
-    --current: 191 100% 50%;
-    --power: 142 76% 46%;
-    --energy: 280 100% 65%;
+    /* Energy metric tokens */
+    --voltage: 43 96% 56%;
+    --current: 199 89% 48%;
+    --power: 152 76% 46%;
+    --energy: 271 91% 65%;
     
-    --glow-primary: 191 100% 50%;
-    --glow-voltage: 45 100% 51%;
-    --glow-current: 191 100% 50%;
-    --glow-power: 142 76% 46%;
-    --glow-energy: 280 100% 65%;
+    /* Gradients */
+    --gradient-start: 220 20% 4%;
+    --gradient-end: 220 25% 8%;
 
-    --chart-1: 191 100% 50%;
-    --chart-2: 45 100% 51%;
-    --chart-3: 142 76% 46%;
-    --chart-4: 280 100% 65%;
+    --chart-1: 199 89% 48%;
+    --chart-2: 43 96% 56%;
+    --chart-3: 152 76% 46%;
+    --chart-4: 271 91% 65%;
 
-    --sidebar-background: 222 47% 6%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 191 100% 50%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 222 47% 12%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222 47% 18%;
-    --sidebar-ring: 191 100% 50%;
+    --sidebar-background: 220 20% 4%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 199 89% 48%;
+    --sidebar-primary-foreground: 220 20% 4%;
+    --sidebar-accent: 220 20% 12%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 220 20% 14%;
+    --sidebar-ring: 199 89% 48%;
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
-
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 191 100% 50%;
-    --primary-foreground: 222 47% 6%;
-
-    --secondary: 222 47% 12%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 222 47% 15%;
-    --muted-foreground: 215 20% 55%;
-
-    --accent: 191 100% 50%;
-    --accent-foreground: 222 47% 6%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 222 47% 18%;
-    --input: 222 47% 18%;
-    --ring: 191 100% 50%;
-
-    --sidebar-background: 222 47% 6%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 191 100% 50%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 222 47% 12%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 222 47% 18%;
-    --sidebar-ring: 191 100% 50%;
+    --background: 220 20% 4%;
+    --foreground: 0 0% 98%;
+    --card: 220 20% 7%;
+    --card-foreground: 0 0% 98%;
+    --popover: 220 20% 7%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 220 20% 4%;
+    --secondary: 220 20% 12%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 220 20% 16%;
+    --muted-foreground: 220 10% 55%;
+    --accent: 199 89% 48%;
+    --accent-foreground: 220 20% 4%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 20% 14%;
+    --input: 220 20% 14%;
+    --ring: 199 89% 48%;
+    --sidebar-background: 220 20% 4%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 199 89% 48%;
+    --sidebar-primary-foreground: 220 20% 4%;
+    --sidebar-accent: 220 20% 12%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 220 20% 14%;
+    --sidebar-ring: 199 89% 48%;
   }
 }
 
@@ -113,20 +101,54 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', sans-serif;
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(220 25% 6%) 100%);
+    min-height: 100vh;
   }
 
   .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
   }
 }
 
 @layer components {
+  /* Glass morphism card */
+  .glass-card {
+    @apply relative rounded-2xl border border-border/50;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--card) / 0.8) 0%,
+      hsl(var(--card) / 0.4) 100%
+    );
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  /* Metric Cards */
   .metric-card {
-    @apply relative overflow-hidden rounded-xl border border-border bg-card p-6;
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(222 47% 10%) 100%);
+    @apply relative overflow-hidden rounded-2xl border border-border/50 p-5 sm:p-6;
+    background: linear-gradient(
+      145deg,
+      hsl(var(--card)) 0%,
+      hsl(220 20% 9%) 100%
+    );
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .metric-card:hover {
+    border-color: hsl(var(--border) / 0.8);
+    transform: translateY(-2px);
+    box-shadow: 
+      0 20px 40px -15px hsl(var(--background) / 0.5),
+      0 0 0 1px hsl(var(--border) / 0.5);
   }
 
   .metric-card::before {
@@ -135,56 +157,73 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--glow-color, hsl(var(--primary))), transparent);
-    opacity: 0.8;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--glow-color, hsl(var(--primary))) 50%,
+      transparent 100%
+    );
+    opacity: 0.6;
   }
 
-  .metric-card-voltage::before {
-    --glow-color: hsl(var(--voltage));
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 80px;
+    background: radial-gradient(
+      ellipse at center top,
+      var(--glow-color, hsl(var(--primary) / 0.15)) 0%,
+      transparent 70%
+    );
+    pointer-events: none;
   }
 
-  .metric-card-current::before {
-    --glow-color: hsl(var(--current));
-  }
+  .metric-card-voltage::before,
+  .metric-card-voltage::after { --glow-color: hsl(var(--voltage)); }
+  .metric-card-current::before,
+  .metric-card-current::after { --glow-color: hsl(var(--current)); }
+  .metric-card-power::before,
+  .metric-card-power::after { --glow-color: hsl(var(--power)); }
+  .metric-card-energy::before,
+  .metric-card-energy::after { --glow-color: hsl(var(--energy)); }
 
-  .metric-card-power::before {
-    --glow-color: hsl(var(--power));
-  }
-
-  .metric-card-energy::before {
-    --glow-color: hsl(var(--energy));
-  }
-
+  /* Chart container */
   .chart-container {
-    @apply rounded-xl border border-border bg-card p-4;
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(222 47% 10%) 100%);
+    @apply rounded-2xl border border-border/50 p-4 sm:p-5;
+    background: linear-gradient(
+      145deg,
+      hsl(var(--card)) 0%,
+      hsl(220 20% 9%) 100%
+    );
   }
 
-  .glow-text-primary {
-    text-shadow: 0 0 20px hsl(var(--primary) / 0.5), 0 0 40px hsl(var(--primary) / 0.3);
-  }
-
+  /* Glow text effects */
   .glow-text-voltage {
-    text-shadow: 0 0 20px hsl(var(--voltage) / 0.5), 0 0 40px hsl(var(--voltage) / 0.3);
     color: hsl(var(--voltage));
+    text-shadow: 0 0 30px hsl(var(--voltage) / 0.4);
   }
 
   .glow-text-current {
-    text-shadow: 0 0 20px hsl(var(--current) / 0.5), 0 0 40px hsl(var(--current) / 0.3);
     color: hsl(var(--current));
+    text-shadow: 0 0 30px hsl(var(--current) / 0.4);
   }
 
   .glow-text-power {
-    text-shadow: 0 0 20px hsl(var(--power) / 0.5), 0 0 40px hsl(var(--power) / 0.3);
     color: hsl(var(--power));
+    text-shadow: 0 0 30px hsl(var(--power) / 0.4);
   }
 
   .glow-text-energy {
-    text-shadow: 0 0 20px hsl(var(--energy) / 0.5), 0 0 40px hsl(var(--energy) / 0.3);
     color: hsl(var(--energy));
+    text-shadow: 0 0 30px hsl(var(--energy) / 0.4);
   }
 
+  /* Pulse indicator */
   .pulse-dot {
     @apply w-2 h-2 rounded-full;
     animation: pulse-glow 2s ease-in-out infinite;
@@ -193,26 +232,104 @@
   @keyframes pulse-glow {
     0%, 100% {
       opacity: 1;
-      box-shadow: 0 0 8px currentColor;
+      box-shadow: 0 0 4px currentColor, 0 0 8px currentColor;
     }
     50% {
-      opacity: 0.5;
-      box-shadow: 0 0 16px currentColor;
+      opacity: 0.6;
+      box-shadow: 0 0 8px currentColor, 0 0 16px currentColor;
     }
   }
 
+  /* Animations */
   .fade-in {
-    animation: fadeIn 0.3s ease-out;
+    animation: fadeIn 0.4s ease-out;
   }
 
   @keyframes fadeIn {
     from {
       opacity: 0;
-      transform: translateY(10px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  .slide-up {
+    animation: slideUp 0.5s ease-out;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Premium button styles */
+  .btn-primary {
+    @apply relative overflow-hidden;
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(199 89% 42%) 100%);
+    transition: all 0.3s ease;
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 8px 25px -8px hsl(var(--primary) / 0.5);
+    transform: translateY(-1px);
+  }
+
+  /* Login card special styling */
+  .login-card {
+    @apply relative overflow-hidden;
+    background: linear-gradient(
+      145deg,
+      hsl(var(--card)) 0%,
+      hsl(220 20% 6%) 100%
+    );
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(
+      circle at center,
+      hsl(var(--primary) / 0.03) 0%,
+      transparent 50%
+    );
+    pointer-events: none;
+  }
+
+  /* Stats panel */
+  .stats-panel {
+    @apply rounded-2xl border border-border/50;
+    background: linear-gradient(
+      145deg,
+      hsl(var(--card)) 0%,
+      hsl(220 20% 9%) 100%
+    );
+  }
+
+  /* Mobile optimizations */
+  @media (max-width: 640px) {
+    .metric-card {
+      @apply p-4;
+    }
+
+    .chart-container {
+      @apply p-3;
+    }
+
+    .metric-value {
+      @apply text-2xl;
     }
   }
 }

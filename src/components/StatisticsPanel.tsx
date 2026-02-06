@@ -27,34 +27,37 @@ const StatRow = ({
   label, 
   stats, 
   unit,
-  color 
+  colorClass 
 }: { 
   label: string; 
   stats: MetricStats; 
   unit: string;
-  color: string;
+  colorClass: string;
 }) => (
-  <div className="grid grid-cols-4 gap-4 py-3 border-b border-border/50 last:border-0">
-    <div className="flex items-center gap-2">
-      <div className={`w-2 h-2 rounded-full ${color}`} />
-      <span className="font-medium text-foreground">{label}</span>
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 py-3 sm:py-4 border-b border-border/30 last:border-0">
+    <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
+      <div className={`w-2 h-2 rounded-full ${colorClass}`} />
+      <span className="font-medium text-foreground text-sm">{label}</span>
     </div>
-    <div className="flex items-center gap-1 text-muted-foreground">
-      <TrendingDown className="w-3 h-3 text-cyan-400" />
-      <span className="text-sm">
-        {stats.min.toFixed(2)} <span className="text-xs">{unit}</span>
+    <div className="flex items-center gap-1.5">
+      <TrendingDown className="w-3 h-3 text-current" />
+      <span className="text-sm font-mono text-muted-foreground">
+        {stats.min.toFixed(2)}
+        <span className="text-xs ml-0.5 opacity-70">{unit}</span>
       </span>
     </div>
-    <div className="flex items-center gap-1 text-muted-foreground">
-      <TrendingUp className="w-3 h-3 text-amber-400" />
-      <span className="text-sm">
-        {stats.max.toFixed(2)} <span className="text-xs">{unit}</span>
+    <div className="flex items-center gap-1.5">
+      <TrendingUp className="w-3 h-3 text-voltage" />
+      <span className="text-sm font-mono text-muted-foreground">
+        {stats.max.toFixed(2)}
+        <span className="text-xs ml-0.5 opacity-70">{unit}</span>
       </span>
     </div>
-    <div className="flex items-center gap-1 text-muted-foreground">
-      <Activity className="w-3 h-3 text-emerald-400" />
-      <span className="text-sm">
-        {stats.avg.toFixed(2)} <span className="text-xs">{unit}</span>
+    <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1">
+      <Activity className="w-3 h-3 text-power" />
+      <span className="text-sm font-mono text-muted-foreground">
+        {stats.avg.toFixed(2)}
+        <span className="text-xs ml-0.5 opacity-70">{unit}</span>
       </span>
     </div>
   </div>
@@ -68,14 +71,14 @@ export const StatisticsPanel = ({ data, isLoading }: StatisticsPanelProps) => {
 
   if (isLoading) {
     return (
-      <Card className="bg-card/50 backdrop-blur border-border/50">
-        <CardHeader>
-          <CardTitle className="text-lg">Statistics</CardTitle>
+      <Card className="stats-panel border-border/50">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base sm:text-lg">Statistics</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="animate-pulse space-y-4">
             {[1, 2, 3, 4].map(i => (
-              <div key={i} className="h-8 bg-muted rounded" />
+              <div key={i} className="h-10 bg-secondary/50 rounded-lg" />
             ))}
           </div>
         </CardContent>
@@ -84,29 +87,31 @@ export const StatisticsPanel = ({ data, isLoading }: StatisticsPanelProps) => {
   }
 
   return (
-    <Card className="bg-card/50 backdrop-blur border-border/50">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Activity className="w-5 h-5 text-primary" />
-          Statistics Overview
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Based on {data.length} data points
-        </p>
+    <Card className="stats-panel border-border/50 fade-in">
+      <CardHeader className="pb-2 sm:pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+            <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+            Statistics Overview
+          </CardTitle>
+          <span className="text-xs text-muted-foreground font-mono">
+            {data.length} points
+          </span>
+        </div>
       </CardHeader>
-      <CardContent>
-        {/* Header Row */}
-        <div className="grid grid-cols-4 gap-4 pb-2 border-b border-border text-xs text-muted-foreground uppercase tracking-wide">
+      <CardContent className="pt-0">
+        {/* Header Row - Hidden on mobile */}
+        <div className="hidden sm:grid grid-cols-4 gap-4 pb-2 border-b border-border/50 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider">
           <span>Metric</span>
           <span>Min</span>
           <span>Max</span>
           <span>Average</span>
         </div>
         
-        <StatRow label="Voltage" stats={voltageStats} unit="V" color="bg-amber-400" />
-        <StatRow label="Current" stats={currentStats} unit="A" color="bg-cyan-400" />
-        <StatRow label="Power" stats={powerStats} unit="W" color="bg-emerald-400" />
-        <StatRow label="Energy" stats={energyStats} unit="kWh" color="bg-violet-400" />
+        <StatRow label="Voltage" stats={voltageStats} unit="V" colorClass="bg-voltage" />
+        <StatRow label="Current" stats={currentStats} unit="A" colorClass="bg-current" />
+        <StatRow label="Power" stats={powerStats} unit="W" colorClass="bg-power" />
+        <StatRow label="Energy" stats={energyStats} unit="kWh" colorClass="bg-energy" />
       </CardContent>
     </Card>
   );
