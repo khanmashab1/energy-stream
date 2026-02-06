@@ -10,7 +10,6 @@ interface Settings {
   notificationEmail: string;
   voltageAlerts: boolean;
   energyMilestones: boolean;
-  electricityRate: number; // cost per kWh
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -18,12 +17,11 @@ const DEFAULT_SETTINGS: Settings = {
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
   dailyEnergyGoal: 10, // kWh
-  refreshInterval: 1, // 1 second for real-time updates
+  refreshInterval: 5,
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,
   energyMilestones: true,
-  electricityRate: 15, // Rs per kWh
 };
 
 const STORAGE_KEY = 'energy-dashboard-settings';
