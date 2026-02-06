@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "npm:resend@2.0.0";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,21 +15,20 @@ interface PowerAlertRequest {
 }
 
 const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendApiKey) {
-      throw new Error("RESEND_API_KEY is not configured");
+    const gmailUser = Deno.env.get("GMAIL_USER");
+    const gmailAppPassword = Deno.env.get("GMAIL_APP_PASSWORD");
+    
+    if (!gmailUser || !gmailAppPassword) {
+      throw new Error("Gmail credentials not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD.");
     }
 
-    const resend = new Resend(resendApiKey);
     const { recipientEmail, currentPower, threshold, timestamp }: PowerAlertRequest = await req.json();
 
-    // Validate required fields
     if (!recipientEmail || currentPower === undefined || threshold === undefined) {
       throw new Error("Missing required fields: recipientEmail, currentPower, threshold");
     }
@@ -44,9 +43,21 @@ const handler = async (req: Request): Promise<Response> => {
       second: '2-digit',
     });
 
-    const emailResponse = await resend.emails.send({
-      from: "ESP32 Energy Monitor <onboarding@resend.dev>", // Use Resend's test domain
-      to: [recipientEmail],
+    const client = new SMTPClient({
+      connection: {
+        hostname: "smtp.gmail.com",
+        port: 465,
+        tls: true,
+        auth: {
+          username: gmailUser,
+          password: gmailAppPassword,
+        },
+      },
+    });
+
+    await client.send({
+      from: gmailUser,
+      to: recipientEmail,
       subject: `⚡ Power Alert: ${currentPower.toFixed(1)}W exceeds ${threshold}W threshold`,
       html: `
         <!DOCTYPE html>
@@ -97,9 +108,11 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log("Power alert email sent successfully:", emailResponse);
+    await client.close();
 
-    return new Response(JSON.stringify({ success: true, data: emailResponse }), {
+    console.log("Power alert email sent successfully via Gmail");
+
+    return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
