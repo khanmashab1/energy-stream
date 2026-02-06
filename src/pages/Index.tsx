@@ -17,13 +17,16 @@ import { ErrorState } from '@/components/ErrorState';
 import { StatisticsPanel } from '@/components/StatisticsPanel';
 import { PowerAlert } from '@/components/PowerAlert';
 import { DateRangePicker } from '@/components/DateRangePicker';
-import { ExportButton } from '@/components/ExportButton';
+import { PeriodExportButton } from '@/components/PeriodExportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
 import { TimePeriodSelector, TimePeriod } from '@/components/TimePeriodSelector';
 import { ComparisonPanel } from '@/components/ComparisonPanel';
+import { PowerGauge } from '@/components/PowerGauge';
+import { ComparisonChart } from '@/components/ComparisonChart';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -259,15 +262,35 @@ const Index = () => {
             <span className="text-xs text-muted-foreground">
               {filteredData.length} of {data.length} records
             </span>
-            <ExportButton 
-              data={filteredData} 
+            <PeriodExportButton 
+              data={data} 
               className="h-8 sm:h-9 border-border/50"
             />
           </div>
         </div>
 
-        {/* Metric Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+        {/* Power Gauge and Metric Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          {/* Power Gauge */}
+          <Card className="border-border/50 lg:row-span-2">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm sm:text-base flex items-center gap-2">
+                <Gauge className="w-4 h-4 text-power" />
+                Real-time Power
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center justify-center">
+              <PowerGauge
+                value={latestData?.power ?? 0}
+                maxValue={settings.powerThreshold * 2}
+                threshold={settings.powerThreshold}
+                isLoading={isLoading && !latestData}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Metric Cards - 2x2 grid */}
+          <div className="lg:col-span-2 grid grid-cols-2 gap-3 sm:gap-4">
           <MetricCard
             title="Voltage"
             value={latestData?.voltage ?? null}
@@ -308,6 +331,7 @@ const Index = () => {
             type="energy"
             isLoading={isLoading && !latestData}
           />
+          </div>
         </div>
 
         {/* Consumption Summary */}
@@ -383,6 +407,37 @@ const Index = () => {
             chartType="bar"
             isLoading={isLoading && data.length === 0}
           />
+        </div>
+
+        {/* Comparison Overlay Charts */}
+        <div className="mt-6 sm:mt-8">
+          <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-4">
+            Period Comparison
+          </h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <ComparisonChart
+              currentData={chartData.currentPeriodData}
+              previousData={chartData.previousPeriodData}
+              dataKey="power"
+              title="Power Comparison"
+              unit="W"
+              currentColor="hsl(152, 76%, 46%)"
+              previousColor="hsl(152, 76%, 46%)"
+              timePeriod={timePeriod}
+              isLoading={isLoading && data.length === 0}
+            />
+            <ComparisonChart
+              currentData={chartData.currentPeriodData}
+              previousData={chartData.previousPeriodData}
+              dataKey="energy"
+              title="Energy Comparison"
+              unit="kWh"
+              currentColor="hsl(271, 91%, 65%)"
+              previousColor="hsl(271, 91%, 65%)"
+              timePeriod={timePeriod}
+              isLoading={isLoading && data.length === 0}
+            />
+          </div>
         </div>
 
         {/* Footer */}
