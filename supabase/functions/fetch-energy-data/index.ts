@@ -36,7 +36,6 @@ function isAbortLike(err: unknown) {
     !!err &&
     typeof err === "object" &&
     "name" in err &&
-    // deno fetch aborts as DOMException sometimes
     (err as any).name === "AbortError"
   );
 }
@@ -66,15 +65,12 @@ async function readCacheMeta(supabase: ReturnType<typeof createClient>) {
   return { meta: data, error };
 }
 
-async function fetchGoogleSheet(): Promise<Reading[]> {
-  // Use Google Visualization API query to reduce payload size
-  // (Assumes 5 columns: timestamp, voltage, current, power, energy)
-  const tq = encodeURIComponent(`select A,B,C,D,E order by A desc limit ${MAX_ROWS}`);
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0&tq=${tq}`;
+// Single attempt to fetch from Google Sheets with a given timeout
+async function fetchGoogleSheetOnce(timeoutMs: number): Promise<Reading[]> {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
 
   const controller = new AbortController();
-  // Sheets can be slow; give it more time before failing
-  const timeoutId = setTimeout(() => controller.abort(), 45000);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
   try {
@@ -139,6 +135,26 @@ async function fetchGoogleSheet(): Promise<Reading[]> {
   return parsed;
 }
 
+// Fetch with retry logic
+async function fetchGoogleSheetWithRetry(): Promise<Reading[]> {
+  const attempts = [8000, 10000]; // Two attempts with increasing timeouts
+  let lastError: unknown;
+
+  for (const timeout of attempts) {
+    try {
+      return await fetchGoogleSheetOnce(timeout);
+    } catch (err) {
+      lastError = err;
+      // If rate limited, don't retry
+      if (isRateLimitedMarker(err)) throw err;
+      // Otherwise continue to next attempt
+      console.log(`Fetch attempt failed (timeout ${timeout}ms), retrying...`);
+    }
+  }
+
+  throw lastError;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -168,38 +184,55 @@ serve(async (req) => {
 
   // Try Google fetch; on failure, serve stale DB cache if possible
   let fresh: Reading[];
+  let fetchWarning: string | null = null;
+
   try {
-    inFlightFetch ??= fetchGoogleSheet().finally(() => {
+    inFlightFetch ??= fetchGoogleSheetWithRetry().finally(() => {
       inFlightFetch = null;
     });
     fresh = await inFlightFetch;
   } catch (err) {
+    // If we have stale cached data, return it
     if (readings && readings.length > 0) {
       return json({
         data: readings,
         error: null,
         stale: true,
-        rateLimited: isRateLimitedMarker(err),
-        aborted: isAbortLike(err),
+        warning: isRateLimitedMarker(err) 
+          ? "Rate limited by Google Sheets, showing cached data" 
+          : "Google Sheets unavailable, showing cached data",
       });
     }
 
+    // No cached data - return empty array with warning instead of error
+    // This allows the dashboard to load (showing "no data" state) rather than error screen
     if (isRateLimitedMarker(err)) {
-      return json(
-        { data: null, error: "Rate limited by Google Sheets. Please wait a moment and try again." },
-        429
-      );
+      return json({
+        data: [],
+        error: null,
+        warning: "Rate limited by Google Sheets. Waiting for data...",
+        empty: true,
+      });
     }
 
     if (isAbortLike(err)) {
-      return json(
-        { data: null, error: "Google Sheets request timed out. Please try again." },
-        504
-      );
+      return json({
+        data: [],
+        error: null,
+        warning: "Google Sheets is slow to respond. Data will appear once available.",
+        empty: true,
+      });
     }
 
+    // Unknown error - still return empty to avoid blank screen
     const message = err instanceof Error ? err.message : "Unknown error";
-    return json({ data: null, error: message }, 500);
+    console.error("Google Sheets fetch failed:", message);
+    return json({
+      data: [],
+      error: null,
+      warning: `Unable to fetch data: ${message}`,
+      empty: true,
+    });
   }
 
   // Persist fresh data (upsert by timestamp) + update meta
@@ -226,5 +259,5 @@ serve(async (req) => {
     });
   }
 
-  return json({ data: fresh, error: null });
+  return json({ data: fresh, error: null, warning: fetchWarning });
 });
