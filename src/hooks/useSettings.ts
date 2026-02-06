@@ -2,16 +2,26 @@ import { useState, useEffect, useCallback } from 'react';
 
 interface Settings {
   powerThreshold: number;
+  voltageThresholdLow: number;
+  voltageThresholdHigh: number;
+  dailyEnergyGoal: number;
   refreshInterval: number; // in seconds
   emailNotifications: boolean;
   notificationEmail: string;
+  voltageAlerts: boolean;
+  energyMilestones: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   powerThreshold: 1000,
+  voltageThresholdLow: 200,
+  voltageThresholdHigh: 250,
+  dailyEnergyGoal: 10, // kWh
   refreshInterval: 5,
   emailNotifications: false,
   notificationEmail: '',
+  voltageAlerts: true,
+  energyMilestones: true,
 };
 
 const STORAGE_KEY = 'energy-dashboard-settings';

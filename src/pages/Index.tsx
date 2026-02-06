@@ -31,9 +31,7 @@ const Index = () => {
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   
-  // Track if we've already alerted for the current threshold breach
-  const lastAlertPower = useRef<number | null>(null);
-  const emailCooldown = useRef<number>(0);
+  // Tracking refs moved to notification effect section
 
   // Send email notification
   const sendEmailAlert = useCallback(async (power: number, threshold: number) => {
@@ -62,41 +60,109 @@ const Index = () => {
     }
   }, [settings.emailNotifications, settings.notificationEmail]);
 
+  // Track if we've already alerted for the current threshold breach
+  const lastAlertPower = useRef<number | null>(null);
+  const lastAlertVoltage = useRef<'low' | 'high' | null>(null);
+  const lastEnergyMilestone = useRef<number>(0);
+  const emailCooldown = useRef<number>(0);
+
   // Handle power threshold alerts
   useEffect(() => {
     if (!latestData) return;
     
-    const { power } = latestData;
-    const { powerThreshold } = settings;
+    const { power, voltage, energy } = latestData;
+    const { powerThreshold, voltageThresholdLow, voltageThresholdHigh, dailyEnergyGoal, voltageAlerts, energyMilestones } = settings;
     
+    // Power threshold check
     if (power > powerThreshold) {
-      // Only add notification if this is a new breach or power increased significantly
       if (lastAlertPower.current === null || power > lastAlertPower.current * 1.05) {
         addNotification({
           type: 'power_alert',
           title: 'High Power Alert!',
           message: `Power consumption (${power.toFixed(1)}W) exceeds ${powerThreshold}W threshold`,
-          power,
+          value: power,
           threshold: powerThreshold,
+          unit: 'W',
         });
         
-        // Send email alert
         sendEmailAlert(power, powerThreshold);
-        
         lastAlertPower.current = power;
       }
     } else {
-      // Reset when power goes back to normal
       if (lastAlertPower.current !== null) {
         addNotification({
-          type: 'info',
+          type: 'success',
           title: 'Power Normalized',
           message: `Power consumption (${power.toFixed(1)}W) is now below threshold`,
         });
       }
       lastAlertPower.current = null;
     }
-  }, [latestData, settings.powerThreshold, addNotification, sendEmailAlert]);
+
+    // Voltage threshold checks
+    if (voltageAlerts) {
+      if (voltage < voltageThresholdLow) {
+        if (lastAlertVoltage.current !== 'low') {
+          addNotification({
+            type: 'voltage_alert',
+            title: 'Low Voltage Warning!',
+            message: `Voltage (${voltage.toFixed(1)}V) dropped below ${voltageThresholdLow}V`,
+            value: voltage,
+            threshold: voltageThresholdLow,
+            unit: 'V',
+          });
+          lastAlertVoltage.current = 'low';
+        }
+      } else if (voltage > voltageThresholdHigh) {
+        if (lastAlertVoltage.current !== 'high') {
+          addNotification({
+            type: 'voltage_alert',
+            title: 'High Voltage Warning!',
+            message: `Voltage (${voltage.toFixed(1)}V) exceeded ${voltageThresholdHigh}V`,
+            value: voltage,
+            threshold: voltageThresholdHigh,
+            unit: 'V',
+          });
+          lastAlertVoltage.current = 'high';
+        }
+      } else {
+        if (lastAlertVoltage.current !== null) {
+          addNotification({
+            type: 'success',
+            title: 'Voltage Normalized',
+            message: `Voltage (${voltage.toFixed(1)}V) is now within safe range`,
+          });
+        }
+        lastAlertVoltage.current = null;
+      }
+    }
+
+    // Energy milestones (25%, 50%, 75%, 100% of daily goal)
+    if (energyMilestones && dailyEnergyGoal > 0) {
+      const percentage = (energy / dailyEnergyGoal) * 100;
+      const milestones = [25, 50, 75, 100];
+      
+      for (const milestone of milestones) {
+        if (percentage >= milestone && lastEnergyMilestone.current < milestone) {
+          addNotification({
+            type: 'energy_milestone',
+            title: milestone >= 100 ? '🎯 Daily Goal Reached!' : `⚡ ${milestone}% Energy Milestone`,
+            message: `You've used ${energy.toFixed(2)} kWh (${milestone}% of ${dailyEnergyGoal} kWh goal)`,
+            value: energy,
+            threshold: dailyEnergyGoal,
+            unit: 'kWh',
+          });
+          lastEnergyMilestone.current = milestone;
+          break;
+        }
+      }
+      
+      // Reset at midnight (simplified: when energy resets to near zero)
+      if (energy < 0.1 && lastEnergyMilestone.current > 0) {
+        lastEnergyMilestone.current = 0;
+      }
+    }
+  }, [latestData, settings, addNotification, sendEmailAlert]);
 
   // Filter data based on date range
   const filteredData = useMemo(() => {

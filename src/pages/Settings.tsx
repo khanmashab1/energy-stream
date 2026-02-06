@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Bell } from 'lucide-react';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,29 +14,44 @@ import { toast } from 'sonner';
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { settings, updateSettings, resetSettings, DEFAULT_SETTINGS } = useSettings();
   
   const [powerThreshold, setPowerThreshold] = useState(settings.powerThreshold);
+  const [voltageThresholdLow, setVoltageThresholdLow] = useState(settings.voltageThresholdLow);
+  const [voltageThresholdHigh, setVoltageThresholdHigh] = useState(settings.voltageThresholdHigh);
+  const [dailyEnergyGoal, setDailyEnergyGoal] = useState(settings.dailyEnergyGoal);
   const [refreshInterval, setRefreshInterval] = useState(settings.refreshInterval);
   const [emailNotifications, setEmailNotifications] = useState(settings.emailNotifications);
   const [notificationEmail, setNotificationEmail] = useState(settings.notificationEmail || user?.email || '');
+  const [voltageAlerts, setVoltageAlerts] = useState(settings.voltageAlerts);
+  const [energyMilestones, setEnergyMilestones] = useState(settings.energyMilestones);
 
   const handleSave = () => {
     updateSettings({
       powerThreshold,
+      voltageThresholdLow,
+      voltageThresholdHigh,
+      dailyEnergyGoal,
       refreshInterval,
       emailNotifications,
       notificationEmail,
+      voltageAlerts,
+      energyMilestones,
     });
     toast.success('Settings saved successfully!');
   };
 
   const handleReset = () => {
     setPowerThreshold(DEFAULT_SETTINGS.powerThreshold);
+    setVoltageThresholdLow(DEFAULT_SETTINGS.voltageThresholdLow);
+    setVoltageThresholdHigh(DEFAULT_SETTINGS.voltageThresholdHigh);
+    setDailyEnergyGoal(DEFAULT_SETTINGS.dailyEnergyGoal);
     setRefreshInterval(DEFAULT_SETTINGS.refreshInterval);
     setEmailNotifications(DEFAULT_SETTINGS.emailNotifications);
     setNotificationEmail(user?.email || '');
+    setVoltageAlerts(DEFAULT_SETTINGS.voltageAlerts);
+    setEnergyMilestones(DEFAULT_SETTINGS.energyMilestones);
     resetSettings();
     toast.info('Settings reset to defaults');
   };
@@ -113,6 +128,124 @@ const Settings = () => {
                   <span className="flex items-center text-muted-foreground px-2">W</span>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Voltage Alerts Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Activity className="w-5 h-5 text-current" />
+                Voltage Monitoring
+              </CardTitle>
+              <CardDescription>
+                Get alerts when voltage goes outside safe operating range
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="voltageAlerts">Enable Voltage Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Notify when voltage is too low or too high
+                  </p>
+                </div>
+                <Switch
+                  id="voltageAlerts"
+                  checked={voltageAlerts}
+                  onCheckedChange={setVoltageAlerts}
+                />
+              </div>
+
+              {voltageAlerts && (
+                <div className="space-y-4 pt-2 border-t border-border/50">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="voltageLow">Low Voltage Threshold</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="voltageLow"
+                          type="number"
+                          min={100}
+                          max={240}
+                          value={voltageThresholdLow}
+                          onChange={(e) => setVoltageThresholdLow(Number(e.target.value))}
+                          className="font-mono"
+                        />
+                        <span className="flex items-center text-muted-foreground px-2">V</span>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="voltageHigh">High Voltage Threshold</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="voltageHigh"
+                          type="number"
+                          min={200}
+                          max={300}
+                          value={voltageThresholdHigh}
+                          onChange={(e) => setVoltageThresholdHigh(Number(e.target.value))}
+                          className="font-mono"
+                        />
+                        <span className="flex items-center text-muted-foreground px-2">V</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Standard voltage range is typically 200V - 250V
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Energy Milestones Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <BatteryCharging className="w-5 h-5 text-energy" />
+                Energy Milestones
+              </CardTitle>
+              <CardDescription>
+                Track progress toward your daily energy consumption goal
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="energyMilestones">Enable Milestone Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Get notified at 25%, 50%, 75%, and 100% of daily goal
+                  </p>
+                </div>
+                <Switch
+                  id="energyMilestones"
+                  checked={energyMilestones}
+                  onCheckedChange={setEnergyMilestones}
+                />
+              </div>
+
+              {energyMilestones && (
+                <div className="space-y-2 pt-2 border-t border-border/50">
+                  <Label htmlFor="dailyGoal">Daily Energy Goal</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="dailyGoal"
+                      type="number"
+                      min={1}
+                      max={100}
+                      step={0.5}
+                      value={dailyEnergyGoal}
+                      onChange={(e) => setDailyEnergyGoal(Number(e.target.value))}
+                      className="font-mono"
+                    />
+                    <span className="flex items-center text-muted-foreground px-2">kWh</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Average household uses 10-30 kWh per day
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 

@@ -1,4 +1,4 @@
-import { Bell, Check, Trash2, AlertTriangle, Info, X } from 'lucide-react';
+import { Bell, Check, Trash2, AlertTriangle, Info, Zap, BatteryCharging, Trophy } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Notification } from '@/hooks/useNotifications';
+import { Notification, NotificationType } from '@/hooks/useNotifications';
 import { cn } from '@/lib/utils';
 
 interface NotificationPanelProps {
@@ -28,10 +28,16 @@ export const NotificationPanel = ({
   onMarkAllAsRead,
   onClear,
 }: NotificationPanelProps) => {
-  const getIcon = (type: Notification['type']) => {
+  const getIcon = (type: NotificationType) => {
     switch (type) {
       case 'power_alert':
-        return <AlertTriangle className="w-4 h-4 text-destructive" />;
+        return <Zap className="w-4 h-4 text-destructive" />;
+      case 'voltage_alert':
+        return <AlertTriangle className="w-4 h-4 text-warning" />;
+      case 'energy_milestone':
+        return <Trophy className="w-4 h-4 text-energy" />;
+      case 'success':
+        return <BatteryCharging className="w-4 h-4 text-power" />;
       case 'warning':
         return <AlertTriangle className="w-4 h-4 text-warning" />;
       default:
