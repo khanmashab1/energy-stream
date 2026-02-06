@@ -13,12 +13,15 @@ interface Settings {
   electricityRate: number; // cost per kWh
 }
 
+// Minimum 60 seconds to avoid Google Sheets rate limiting
+const MIN_REFRESH_INTERVAL = 60;
+
 const DEFAULT_SETTINGS: Settings = {
   powerThreshold: 1000,
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
   dailyEnergyGoal: 10, // kWh
-  refreshInterval: 30, // 30 seconds to avoid Google Sheets rate limiting
+  refreshInterval: 60, // 60 seconds minimum to avoid rate limiting
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,
@@ -33,7 +36,12 @@ export const useSettings = () => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+        const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+        // Enforce minimum refresh interval to prevent rate limiting
+        if (parsed.refreshInterval < MIN_REFRESH_INTERVAL) {
+          parsed.refreshInterval = MIN_REFRESH_INTERVAL;
+        }
+        return parsed;
       } catch {
         return DEFAULT_SETTINGS;
       }
@@ -46,7 +54,14 @@ export const useSettings = () => {
   }, [settings]);
 
   const updateSettings = useCallback((newSettings: Partial<Settings>) => {
-    setSettings(prev => ({ ...prev, ...newSettings }));
+    setSettings(prev => {
+      const updated = { ...prev, ...newSettings };
+      // Enforce minimum refresh interval
+      if (updated.refreshInterval < MIN_REFRESH_INTERVAL) {
+        updated.refreshInterval = MIN_REFRESH_INTERVAL;
+      }
+      return updated;
+    });
   }, []);
 
   const resetSettings = useCallback(() => {
@@ -58,5 +73,6 @@ export const useSettings = () => {
     updateSettings,
     resetSettings,
     DEFAULT_SETTINGS,
+    MIN_REFRESH_INTERVAL,
   };
 };
