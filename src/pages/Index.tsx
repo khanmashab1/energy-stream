@@ -460,7 +460,7 @@ const Index = () => {
               title="Power Comparison"
               unit="W"
               currentColor="hsl(152, 76%, 46%)"
-              previousColor="hsl(152, 76%, 46%)"
+              previousColor="hsl(152, 50%, 35%)"
               timePeriod={timePeriod}
               isLoading={isLoading && data.length === 0}
             />
@@ -471,7 +471,7 @@ const Index = () => {
               title="Energy Comparison"
               unit="kWh"
               currentColor="hsl(271, 91%, 65%)"
-              previousColor="hsl(271, 91%, 65%)"
+              previousColor="hsl(271, 60%, 45%)"
               timePeriod={timePeriod}
               isLoading={isLoading && data.length === 0}
             />
