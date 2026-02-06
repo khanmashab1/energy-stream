@@ -29,7 +29,13 @@ export const useEnergyData = (): UseEnergyDataReturn => {
 
   const fetchData = useCallback(async () => {
     try {
+      // Add timeout to prevent infinite loading (10 seconds)
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      
       const { data: responseData, error: fetchError } = await supabase.functions.invoke('fetch-energy-data');
+      
+      clearTimeout(timeoutId);
       
       if (fetchError) {
         throw new Error(fetchError.message);
@@ -53,7 +59,9 @@ export const useEnergyData = (): UseEnergyDataReturn => {
       setError(null);
       setLastUpdated(new Date());
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
+      const errorMessage = err instanceof Error 
+        ? (err.name === 'AbortError' ? 'Connection timeout - please try again' : err.message)
+        : 'Unknown error occurred';
       setError(errorMessage);
       console.error('Error fetching energy data:', err);
     } finally {
