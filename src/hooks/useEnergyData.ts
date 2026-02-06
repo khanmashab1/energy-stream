@@ -13,6 +13,7 @@ export interface EnergyDataPoint {
 interface UseEnergyDataReturn {
   data: EnergyDataPoint[];
   latestData: EnergyDataPoint | null;
+  previousData: EnergyDataPoint | null;
   isLoading: boolean;
   error: string | null;
   lastUpdated: Date | null;
@@ -72,10 +73,12 @@ export const useEnergyData = (): UseEnergyDataReturn => {
   }, [fetchData, settings.refreshInterval]);
 
   const latestData = data.length > 0 ? data[data.length - 1] : null;
+  const previousData = data.length > 1 ? data[data.length - 2] : null;
 
   return {
     data,
     latestData,
+    previousData,
     isLoading,
     error,
     lastUpdated,

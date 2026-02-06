@@ -1,9 +1,11 @@
 import { ReactNode } from 'react';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MetricCardProps {
   title: string;
   value: number | null;
+  previousValue?: number | null;
   unit: string;
   icon: ReactNode;
   type: 'voltage' | 'current' | 'power' | 'energy';
@@ -27,7 +29,24 @@ const formatValue = (value: number | null, type: string): string => {
   }
 };
 
-export const MetricCard = ({ title, value, unit, icon, type, isLoading }: MetricCardProps) => {
+const calculateTrend = (current: number | null, previous: number | null) => {
+  if (current === null || previous === null || previous === 0) {
+    return { direction: 'stable' as const, percentage: 0 };
+  }
+  
+  const change = ((current - previous) / previous) * 100;
+  
+  if (Math.abs(change) < 0.1) {
+    return { direction: 'stable' as const, percentage: 0 };
+  }
+  
+  return {
+    direction: change > 0 ? 'up' as const : 'down' as const,
+    percentage: Math.abs(change),
+  };
+};
+
+export const MetricCard = ({ title, value, previousValue, unit, icon, type, isLoading }: MetricCardProps) => {
   const glowClass = {
     voltage: 'glow-text-voltage',
     current: 'glow-text-current',
@@ -48,6 +67,20 @@ export const MetricCard = ({ title, value, unit, icon, type, isLoading }: Metric
     power: 'text-power',
     energy: 'text-energy',
   }[type];
+
+  const trend = calculateTrend(value, previousValue);
+
+  const TrendIcon = trend.direction === 'up' 
+    ? TrendingUp 
+    : trend.direction === 'down' 
+    ? TrendingDown 
+    : Minus;
+
+  const trendColorClass = trend.direction === 'up'
+    ? 'text-destructive'
+    : trend.direction === 'down'
+    ? 'text-power'
+    : 'text-muted-foreground';
 
   return (
     <div className={cn('metric-card fade-in', `metric-card-${type}`)}>
@@ -77,6 +110,21 @@ export const MetricCard = ({ title, value, unit, icon, type, isLoading }: Metric
           </>
         )}
       </div>
+
+      {/* Trend Indicator */}
+      {!isLoading && previousValue !== undefined && (
+        <div className={cn('flex items-center gap-1 mt-2 sm:mt-3 text-xs sm:text-sm', trendColorClass)}>
+          <TrendIcon className="w-3 h-3 sm:w-4 sm:h-4" />
+          {trend.direction !== 'stable' ? (
+            <span className="font-mono">
+              {trend.percentage.toFixed(1)}%
+            </span>
+          ) : (
+            <span>Stable</span>
+          )}
+          <span className="text-muted-foreground ml-1">vs prev</span>
+        </div>
+      )}
     </div>
   );
 };

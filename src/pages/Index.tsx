@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { data, latestData, isLoading, error, lastUpdated, refetch } = useEnergyData();
+  const { data, latestData, previousData, isLoading, error, lastUpdated, refetch } = useEnergyData();
   const { user, signOut } = useAuth();
   const { settings } = useSettings();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -101,6 +101,7 @@ const Index = () => {
           <MetricCard
             title="Voltage"
             value={latestData?.voltage ?? null}
+            previousValue={previousData?.voltage}
             unit="V"
             icon={<Zap className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="voltage"
@@ -109,6 +110,7 @@ const Index = () => {
           <MetricCard
             title="Current"
             value={latestData?.current ?? null}
+            previousValue={previousData?.current}
             unit="A"
             icon={<Activity className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="current"
@@ -117,6 +119,7 @@ const Index = () => {
           <MetricCard
             title="Power"
             value={latestData?.power ?? null}
+            previousValue={previousData?.power}
             unit="W"
             icon={<Gauge className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="power"
@@ -125,6 +128,7 @@ const Index = () => {
           <MetricCard
             title="Energy"
             value={latestData?.energy ?? null}
+            previousValue={previousData?.energy}
             unit="kWh"
             icon={<BatteryCharging className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="energy"
