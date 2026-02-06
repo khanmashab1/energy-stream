@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -18,11 +19,15 @@ const Settings = () => {
   
   const [powerThreshold, setPowerThreshold] = useState(settings.powerThreshold);
   const [refreshInterval, setRefreshInterval] = useState(settings.refreshInterval);
+  const [emailNotifications, setEmailNotifications] = useState(settings.emailNotifications);
+  const [notificationEmail, setNotificationEmail] = useState(settings.notificationEmail || user?.email || '');
 
   const handleSave = () => {
     updateSettings({
       powerThreshold,
       refreshInterval,
+      emailNotifications,
+      notificationEmail,
     });
     toast.success('Settings saved successfully!');
   };
@@ -30,6 +35,8 @@ const Settings = () => {
   const handleReset = () => {
     setPowerThreshold(DEFAULT_SETTINGS.powerThreshold);
     setRefreshInterval(DEFAULT_SETTINGS.refreshInterval);
+    setEmailNotifications(DEFAULT_SETTINGS.emailNotifications);
+    setNotificationEmail(user?.email || '');
     resetSettings();
     toast.info('Settings reset to defaults');
   };
@@ -106,6 +113,50 @@ const Settings = () => {
                   <span className="flex items-center text-muted-foreground px-2">W</span>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Email Notifications Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Mail className="w-5 h-5 text-primary" />
+                Email Notifications
+              </CardTitle>
+              <CardDescription>
+                Receive email alerts when power exceeds the threshold
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="emailNotifications">Enable Email Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Get notified via email when power exceeds threshold
+                  </p>
+                </div>
+                <Switch
+                  id="emailNotifications"
+                  checked={emailNotifications}
+                  onCheckedChange={setEmailNotifications}
+                />
+              </div>
+
+              {emailNotifications && (
+                <div className="space-y-2 pt-2 border-t border-border/50">
+                  <Label htmlFor="notificationEmail">Notification Email</Label>
+                  <Input
+                    id="notificationEmail"
+                    type="email"
+                    placeholder="your@email.com"
+                    value={notificationEmail}
+                    onChange={(e) => setNotificationEmail(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Email address where power alerts will be sent
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 

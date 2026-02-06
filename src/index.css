@@ -35,6 +35,9 @@
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
+    --warning: 43 96% 50%;
+    --warning-foreground: 0 0% 0%;
+
     --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 199 89% 42%;
@@ -89,6 +92,9 @@
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
+
+    --warning: 43 96% 56%;
+    --warning-foreground: 0 0% 0%;
 
     --border: 220 20% 14%;
     --input: 220 20% 14%;

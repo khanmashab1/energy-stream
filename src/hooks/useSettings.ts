@@ -3,11 +3,15 @@ import { useState, useEffect, useCallback } from 'react';
 interface Settings {
   powerThreshold: number;
   refreshInterval: number; // in seconds
+  emailNotifications: boolean;
+  notificationEmail: string;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   powerThreshold: 1000,
   refreshInterval: 5,
+  emailNotifications: false,
+  notificationEmail: '',
 };
 
 const STORAGE_KEY = 'energy-dashboard-settings';

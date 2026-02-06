@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
@@ -6,6 +6,7 @@ import { startOfDay, endOfDay, isValid } from 'date-fns';
 import { useEnergyData } from '@/hooks/useEnergyData';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/hooks/useSettings';
+import { useNotifications } from '@/hooks/useNotifications';
 import { MetricCard } from '@/components/MetricCard';
 import { EnergyChart } from '@/components/EnergyChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -16,14 +17,86 @@ import { PowerAlert } from '@/components/PowerAlert';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { ExportButton } from '@/components/ExportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { NotificationPanel } from '@/components/NotificationPanel';
+import { ConsumptionSummary } from '@/components/ConsumptionSummary';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 const Index = () => {
   const navigate = useNavigate();
   const { data, latestData, previousData, isLoading, error, lastUpdated, refetch } = useEnergyData();
   const { user, signOut } = useAuth();
   const { settings } = useSettings();
+  const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  
+  // Track if we've already alerted for the current threshold breach
+  const lastAlertPower = useRef<number | null>(null);
+  const emailCooldown = useRef<number>(0);
+
+  // Send email notification
+  const sendEmailAlert = useCallback(async (power: number, threshold: number) => {
+    if (!settings.emailNotifications || !settings.notificationEmail) return;
+    
+    // Cooldown: don't send more than one email per 5 minutes
+    const now = Date.now();
+    if (now - emailCooldown.current < 5 * 60 * 1000) return;
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('send-power-alert', {
+        body: {
+          recipientEmail: settings.notificationEmail,
+          currentPower: power,
+          threshold,
+          timestamp: new Date().toISOString(),
+        },
+      });
+      
+      if (error) throw error;
+      
+      emailCooldown.current = now;
+      console.log('Email alert sent:', data);
+    } catch (err) {
+      console.error('Failed to send email alert:', err);
+    }
+  }, [settings.emailNotifications, settings.notificationEmail]);
+
+  // Handle power threshold alerts
+  useEffect(() => {
+    if (!latestData) return;
+    
+    const { power } = latestData;
+    const { powerThreshold } = settings;
+    
+    if (power > powerThreshold) {
+      // Only add notification if this is a new breach or power increased significantly
+      if (lastAlertPower.current === null || power > lastAlertPower.current * 1.05) {
+        addNotification({
+          type: 'power_alert',
+          title: 'High Power Alert!',
+          message: `Power consumption (${power.toFixed(1)}W) exceeds ${powerThreshold}W threshold`,
+          power,
+          threshold: powerThreshold,
+        });
+        
+        // Send email alert
+        sendEmailAlert(power, powerThreshold);
+        
+        lastAlertPower.current = power;
+      }
+    } else {
+      // Reset when power goes back to normal
+      if (lastAlertPower.current !== null) {
+        addNotification({
+          type: 'info',
+          title: 'Power Normalized',
+          message: `Power consumption (${power.toFixed(1)}W) is now below threshold`,
+        });
+      }
+      lastAlertPower.current = null;
+    }
+  }, [latestData, settings.powerThreshold, addNotification, sendEmailAlert]);
 
   // Filter data based on date range
   const filteredData = useMemo(() => {
@@ -62,6 +135,13 @@ const Index = () => {
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-end">
           <div className="flex items-center gap-2 sm:gap-3">
+            <NotificationPanel
+              notifications={notifications}
+              unreadCount={unreadCount}
+              onMarkAsRead={markAsRead}
+              onMarkAllAsRead={markAllAsRead}
+              onClear={clearNotifications}
+            />
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={() => navigate('/settings')} className="h-8 w-8 px-0">
               <Settings className="w-4 h-4" />
@@ -147,6 +227,11 @@ const Index = () => {
             type="energy"
             isLoading={isLoading && !latestData}
           />
+        </div>
+
+        {/* Consumption Summary */}
+        <div className="mb-6 sm:mb-8">
+          <ConsumptionSummary data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
         {/* Statistics Panel */}
