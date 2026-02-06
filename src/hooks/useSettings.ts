@@ -13,17 +13,12 @@ interface Settings {
   electricityRate: number; // cost per kWh
 }
 
-// Minimum refresh interval (seconds)
-// Note: even if the UI polls frequently, the backend function is cached DB-first
-// so it won't hit Google Sheets on every poll.
-const MIN_REFRESH_INTERVAL = 9;
-
 const DEFAULT_SETTINGS: Settings = {
   powerThreshold: 1000,
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
   dailyEnergyGoal: 10, // kWh
-  refreshInterval: 9,
+  refreshInterval: 9, // 9 seconds for balanced updates
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,
@@ -38,12 +33,7 @@ export const useSettings = () => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       try {
-        const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
-        // Enforce minimum refresh interval to prevent rate limiting
-        if (parsed.refreshInterval < MIN_REFRESH_INTERVAL) {
-          parsed.refreshInterval = MIN_REFRESH_INTERVAL;
-        }
-        return parsed;
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
       } catch {
         return DEFAULT_SETTINGS;
       }
@@ -56,14 +46,7 @@ export const useSettings = () => {
   }, [settings]);
 
   const updateSettings = useCallback((newSettings: Partial<Settings>) => {
-    setSettings(prev => {
-      const updated = { ...prev, ...newSettings };
-      // Enforce minimum refresh interval
-      if (updated.refreshInterval < MIN_REFRESH_INTERVAL) {
-        updated.refreshInterval = MIN_REFRESH_INTERVAL;
-      }
-      return updated;
-    });
+    setSettings(prev => ({ ...prev, ...newSettings }));
   }, []);
 
   const resetSettings = useCallback(() => {
@@ -75,6 +58,5 @@ export const useSettings = () => {
     updateSettings,
     resetSettings,
     DEFAULT_SETTINGS,
-    MIN_REFRESH_INTERVAL,
   };
 };

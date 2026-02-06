@@ -14,7 +14,6 @@ import { MetricCard } from '@/components/MetricCard';
 import { PeriodChart } from '@/components/PeriodChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { LoadingState } from '@/components/LoadingState';
-import { DashboardSkeleton } from '@/components/DashboardSkeleton';
 import { ErrorState } from '@/components/ErrorState';
 import { StatisticsPanel } from '@/components/StatisticsPanel';
 import { PowerAlert } from '@/components/PowerAlert';
@@ -214,12 +213,12 @@ const Index = () => {
     energy: data.slice(-10).map(d => d.energy),
   }), [data]);
 
-  // Show skeleton loading state for better UX
+  // Show initial loading state
   if (isLoading && data.length === 0) {
-    return <DashboardSkeleton />;
+    return <LoadingState />;
   }
 
-  // Show error state only if we have an actual error AND no data
+  // Show error state if we have no data
   if (error && data.length === 0) {
     return <ErrorState error={error} onRetry={refetch} />;
   }

@@ -1,59 +1,103 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.95.3";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const MAX_ROWS = 200;
+const SHEET_ID = '1pwetSD96HxJCB3RoxqtnKHTT7NBEy6TDZfFu1wj9q_o';
 
 serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-    if (!supabaseUrl || !supabaseServiceKey) {
+    // Use Google Visualization API for public sheets (more reliable from server)
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
+    
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; EnergyDashboard/1.0)',
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch from Google Sheets: ${response.status} ${response.statusText}`);
+    }
+    
+    const csvText = await response.text();
+    
+    // Parse CSV data
+    const lines = csvText.trim().split('\n');
+    
+    if (lines.length <= 1) {
       return new Response(
-        JSON.stringify({ data: [], error: "Server misconfigured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ data: [], error: null }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    // Fetch latest readings from database
-    const { data, error } = await supabase
-      .from("energy_readings")
-      .select("timestamp, voltage, current, power, energy")
-      .order("timestamp", { ascending: true })
-      .limit(MAX_ROWS);
-
-    if (error) {
-      console.error("DB error:", error);
-      return new Response(
-        JSON.stringify({ data: [], error: error.message }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    
+    const dataLines = lines.slice(1); // Skip header
+    const MAX_ROWS = 200;
+    
+    const parsedData = dataLines
+      .map((line) => {
+        const values = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+        
+        if (values.length < 5) return null;
+        
+        const [timestampStr, voltageStr, currentStr, powerStr, energyStr] = values;
+        
+        // Parse timestamp
+        let timestamp: string;
+        try {
+          let date = new Date(timestampStr);
+          if (isNaN(date.getTime())) {
+            // Try DD/MM/YYYY HH:MM:SS format
+            const parts = timestampStr.match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+):(\d+)/);
+            if (parts) {
+              date = new Date(
+                parseInt(parts[3]),
+                parseInt(parts[2]) - 1,
+                parseInt(parts[1]),
+                parseInt(parts[4]),
+                parseInt(parts[5]),
+                parseInt(parts[6])
+              );
+            } else {
+              return null;
+            }
+          }
+          timestamp = date.toISOString();
+        } catch {
+          return null;
+        }
+        
+        const voltage = parseFloat(voltageStr);
+        const current = parseFloat(currentStr);
+        const power = parseFloat(powerStr);
+        const energy = parseFloat(energyStr);
+        
+        if ([voltage, current, power, energy].some(isNaN)) {
+          return null;
+        }
+        
+        return { timestamp, voltage, current, power, energy };
+      })
+      .filter((point) => point !== null)
+      .slice(-MAX_ROWS);
 
     return new Response(
-      JSON.stringify({ data: data || [], error: null }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ data: parsedData, error: null }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
-
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error("Error:", message);
+  } catch (error) {
+    console.error('Error fetching energy data:', error);
     return new Response(
-      JSON.stringify({ data: [], error: message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ data: null, error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });

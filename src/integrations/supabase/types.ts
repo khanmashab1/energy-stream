@@ -14,54 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      energy_cache_meta: {
-        Row: {
-          id: string
-          last_fetched_at: string
-          record_count: number | null
-        }
-        Insert: {
-          id?: string
-          last_fetched_at?: string
-          record_count?: number | null
-        }
-        Update: {
-          id?: string
-          last_fetched_at?: string
-          record_count?: number | null
-        }
-        Relationships: []
-      }
-      energy_readings: {
-        Row: {
-          created_at: string
-          current: number
-          energy: number
-          id: string
-          power: number
-          timestamp: string
-          voltage: number
-        }
-        Insert: {
-          created_at?: string
-          current: number
-          energy: number
-          id?: string
-          power: number
-          timestamp: string
-          voltage: number
-        }
-        Update: {
-          created_at?: string
-          current?: number
-          energy?: number
-          id?: string
-          power?: number
-          timestamp?: string
-          voltage?: number
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           created_at: string
