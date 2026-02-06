@@ -8,12 +8,10 @@ const corsHeaders = {
 };
 
 interface ManageUserRequest {
-  action: 'create' | 'delete' | 'list' | 'update-role' | 'reset-password';
+  action: 'create' | 'delete' | 'list';
   email?: string;
   password?: string;
   userId?: string;
-  role?: 'admin' | 'user';
-  newPassword?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -62,7 +60,7 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Admin access required");
     }
 
-    const { action, email, password, userId, role, newPassword }: ManageUserRequest = await req.json();
+    const { action, email, password, userId }: ManageUserRequest = await req.json();
 
     switch (action) {
       case 'list': {
@@ -121,53 +119,6 @@ const handler = async (req: Request): Promise<Response> => {
         // Delete the user
         const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId);
         if (deleteError) throw deleteError;
-
-        return new Response(JSON.stringify({ success: true }), {
-          status: 200,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        });
-      }
-
-      case 'update-role': {
-        if (!userId || !role) {
-          throw new Error("User ID and role required");
-        }
-
-        // Prevent changing your own role
-        if (userId === requestingUser.id) {
-          throw new Error("Cannot change your own role");
-        }
-
-        // Update the role
-        const { error: roleError } = await supabaseAdmin
-          .from('user_roles')
-          .update({ role })
-          .eq('user_id', userId);
-
-        if (roleError) throw roleError;
-
-        return new Response(JSON.stringify({ success: true }), {
-          status: 200,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        });
-      }
-
-      case 'reset-password': {
-        if (!userId || !newPassword) {
-          throw new Error("User ID and new password required");
-        }
-
-        if (newPassword.length < 6) {
-          throw new Error("Password must be at least 6 characters");
-        }
-
-        // Update the user's password
-        const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
-          userId,
-          { password: newPassword }
-        );
-
-        if (updateError) throw updateError;
 
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
