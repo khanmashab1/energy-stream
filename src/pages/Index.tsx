@@ -9,6 +9,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useChartData } from '@/hooks/useChartData';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { MetricCard } from '@/components/MetricCard';
 import { PeriodChart } from '@/components/PeriodChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -18,6 +19,7 @@ import { StatisticsPanel } from '@/components/StatisticsPanel';
 import { PowerAlert } from '@/components/PowerAlert';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { PeriodExportButton } from '@/components/PeriodExportButton';
+import { PDFReportButton } from '@/components/PDFReportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
@@ -27,6 +29,7 @@ import { PowerGauge } from '@/components/PowerGauge';
 import { ComparisonChart } from '@/components/ComparisonChart';
 import { PowerHeatmap } from '@/components/PowerHeatmap';
 import { UsageForecast } from '@/components/UsageForecast';
+import { PushNotificationToggle } from '@/components/PushNotificationToggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
@@ -39,6 +42,7 @@ const Index = () => {
   const { settings } = useSettings();
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
   const { isAdmin } = useAdmin();
+  const { isSubscribed, sendNotification } = usePushNotifications();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [timePeriod, setTimePeriod] = useState<TimePeriod>('daily');
   
@@ -100,6 +104,16 @@ const Index = () => {
         });
         
         sendEmailAlert(power, powerThreshold);
+        
+        // Send push notification if enabled
+        if (isSubscribed) {
+          sendNotification('⚡ High Power Alert!', {
+            body: `Power consumption (${power.toFixed(1)}W) exceeds ${powerThreshold}W threshold`,
+            tag: 'power-alert',
+            requireInteraction: true,
+          });
+        }
+        
         lastAlertPower.current = power;
       }
     } else {
@@ -215,6 +229,7 @@ const Index = () => {
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-end">
           <div className="flex items-center gap-2 sm:gap-3">
+            <PushNotificationToggle />
             <NotificationPanel
               notifications={notifications}
               unreadCount={unreadCount}
@@ -266,6 +281,12 @@ const Index = () => {
             </span>
             <PeriodExportButton 
               data={data} 
+              className="h-8 sm:h-9 border-border/50"
+            />
+            <PDFReportButton
+              data={data}
+              electricityRate={settings.electricityRate}
+              dailyGoal={settings.dailyEnergyGoal}
               className="h-8 sm:h-9 border-border/50"
             />
           </div>
