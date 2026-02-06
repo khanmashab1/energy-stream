@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS: Settings = {
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
   dailyEnergyGoal: 10, // kWh
-  refreshInterval: 3, // reduced from 5 for faster updates
+  refreshInterval: 9,
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,
