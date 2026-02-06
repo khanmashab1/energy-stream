@@ -8,8 +8,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/hooks/useSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAdmin } from '@/hooks/useAdmin';
+import { useChartData } from '@/hooks/useChartData';
 import { MetricCard } from '@/components/MetricCard';
-import { EnergyChart } from '@/components/EnergyChart';
+import { PeriodChart } from '@/components/PeriodChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
@@ -20,6 +21,8 @@ import { ExportButton } from '@/components/ExportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
+import { TimePeriodSelector, TimePeriod } from '@/components/TimePeriodSelector';
+import { ComparisonPanel } from '@/components/ComparisonPanel';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -32,6 +35,10 @@ const Index = () => {
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
   const { isAdmin } = useAdmin();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [timePeriod, setTimePeriod] = useState<TimePeriod>('daily');
+  
+  // Use chart data hook for aggregated data
+  const chartData = useChartData(data, timePeriod);
   
   // Tracking refs moved to notification effect section
 
@@ -308,43 +315,72 @@ const Index = () => {
           <ConsumptionSummary data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
+        {/* Time Period Selector and Comparison */}
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold text-foreground">
+                {chartData.periodLabel} Analysis
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Compare your usage with the previous period
+              </p>
+            </div>
+            <TimePeriodSelector value={timePeriod} onChange={setTimePeriod} />
+          </div>
+          
+          <ComparisonPanel
+            comparison={chartData.comparison}
+            peakUsage={chartData.peakUsage}
+            timePeriod={timePeriod}
+            electricityRate={settings.electricityRate}
+            isLoading={isLoading && data.length === 0}
+          />
+        </div>
+
         {/* Statistics Panel */}
         <div className="mb-6 sm:mb-8">
           <StatisticsPanel data={filteredData} isLoading={isLoading && data.length === 0} />
         </div>
 
-        {/* Charts Grid */}
+        {/* Charts Grid with Period Data */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <EnergyChart
-            data={filteredData}
+          <PeriodChart
+            data={chartData.currentPeriodData}
             dataKey="voltage"
-            title="Voltage Over Time"
+            title={`Voltage - ${chartData.periodLabel}`}
             unit="V"
             color="hsl(43, 96%, 56%)"
+            timePeriod={timePeriod}
             isLoading={isLoading && data.length === 0}
           />
-          <EnergyChart
-            data={filteredData}
+          <PeriodChart
+            data={chartData.currentPeriodData}
             dataKey="current"
-            title="Current Over Time"
+            title={`Current - ${chartData.periodLabel}`}
             unit="A"
             color="hsl(199, 89%, 48%)"
+            timePeriod={timePeriod}
             isLoading={isLoading && data.length === 0}
           />
-          <EnergyChart
-            data={filteredData}
+          <PeriodChart
+            data={chartData.currentPeriodData}
             dataKey="power"
-            title="Power Over Time"
+            title={`Power - ${chartData.periodLabel}`}
             unit="W"
             color="hsl(152, 76%, 46%)"
+            timePeriod={timePeriod}
+            chartType="bar"
             isLoading={isLoading && data.length === 0}
           />
-          <EnergyChart
-            data={filteredData}
+          <PeriodChart
+            data={chartData.currentPeriodData}
             dataKey="energy"
-            title="Energy Over Time"
+            title={`Energy - ${chartData.periodLabel}`}
             unit="kWh"
             color="hsl(271, 91%, 65%)"
+            timePeriod={timePeriod}
+            chartType="bar"
             isLoading={isLoading && data.length === 0}
           />
         </div>
