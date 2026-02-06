@@ -37,6 +37,14 @@ const calculateStats = (data: EnergyDataPoint[]): SummaryStats => {
   };
 };
 
+const formatValue = (value: string): string => {
+  const num = parseFloat(value);
+  if (isNaN(num)) return value;
+  if (num >= 1000000) return `${(num / 1000000).toFixed(2)}M`;
+  if (num >= 1000) return `${(num / 1000).toFixed(2)}k`;
+  return value;
+};
+
 const StatCard = ({ 
   icon: Icon, 
   label, 
@@ -50,18 +58,18 @@ const StatCard = ({
   unit: string; 
   subtext?: string;
 }) => (
-  <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-    <div className="p-2 rounded-md bg-primary/10">
-      <Icon className="w-4 h-4 text-primary" />
+  <div className="flex items-start gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg bg-muted/50">
+    <div className="p-1.5 sm:p-2 rounded-md bg-primary/10 shrink-0">
+      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
     </div>
-    <div className="flex-1 min-w-0">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-semibold text-lg">
-        {value}
-        <span className="text-sm font-normal text-muted-foreground ml-1">{unit}</span>
+    <div className="flex-1 min-w-0 overflow-hidden">
+      <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{label}</p>
+      <p className="font-semibold text-sm sm:text-lg leading-tight truncate">
+        {formatValue(value)}
+        <span className="text-xs sm:text-sm font-normal text-muted-foreground ml-0.5 sm:ml-1">{unit}</span>
       </p>
       {subtext && (
-        <p className="text-xs text-muted-foreground truncate">{subtext}</p>
+        <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{subtext}</p>
       )}
     </div>
   </div>
