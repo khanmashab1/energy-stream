@@ -69,7 +69,23 @@ export const useEnergyData = (): UseEnergyDataReturn => {
     const intervalMs = settings.refreshInterval * 1000;
     const interval = setInterval(fetchData, intervalMs);
 
-    return () => clearInterval(interval);
+    // Subscribe to realtime updates for immediate refresh
+    const channel = supabase
+      .channel('energy-readings-changes')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'energy_readings' },
+        () => {
+          // Immediately refetch when new data is inserted
+          fetchData();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
   }, [fetchData, settings.refreshInterval]);
 
   const latestData = data.length > 0 ? data[data.length - 1] : null;
