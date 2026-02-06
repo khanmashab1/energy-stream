@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { isWithinInterval, startOfDay, endOfDay } from 'date-fns';
+import { startOfDay, endOfDay, isValid } from 'date-fns';
 import { useEnergyData } from '@/hooks/useEnergyData';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/hooks/useSettings';
@@ -27,15 +27,24 @@ const Index = () => {
 
   // Filter data based on date range
   const filteredData = useMemo(() => {
-    if (!dateRange?.from) return data;
+    if (!dateRange?.from || !isValid(dateRange.from)) return data;
     
     const from = startOfDay(dateRange.from);
-    const to = dateRange.to ? endOfDay(dateRange.to) : endOfDay(dateRange.from);
+    const to = dateRange.to && isValid(dateRange.to) ? endOfDay(dateRange.to) : endOfDay(dateRange.from);
     
-    return data.filter(point => 
-      isWithinInterval(point.timestamp, { start: from, end: to })
-    );
+    return data.filter(point => {
+      const pointTime = point.timestamp.getTime();
+      return pointTime >= from.getTime() && pointTime <= to.getTime();
+    });
   }, [data, dateRange]);
+
+  // Get last 10 readings for sparklines
+  const last10Values = useMemo(() => ({
+    voltage: data.slice(-10).map(d => d.voltage),
+    current: data.slice(-10).map(d => d.current),
+    power: data.slice(-10).map(d => d.power),
+    energy: data.slice(-10).map(d => d.energy),
+  }), [data]);
 
   // Show initial loading state
   if (isLoading && data.length === 0) {
@@ -102,6 +111,7 @@ const Index = () => {
             title="Voltage"
             value={latestData?.voltage ?? null}
             previousValue={previousData?.voltage}
+            historicalValues={last10Values.voltage}
             unit="V"
             icon={<Zap className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="voltage"
@@ -111,6 +121,7 @@ const Index = () => {
             title="Current"
             value={latestData?.current ?? null}
             previousValue={previousData?.current}
+            historicalValues={last10Values.current}
             unit="A"
             icon={<Activity className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="current"
@@ -120,6 +131,7 @@ const Index = () => {
             title="Power"
             value={latestData?.power ?? null}
             previousValue={previousData?.power}
+            historicalValues={last10Values.power}
             unit="W"
             icon={<Gauge className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="power"
@@ -129,6 +141,7 @@ const Index = () => {
             title="Energy"
             value={latestData?.energy ?? null}
             previousValue={previousData?.energy}
+            historicalValues={last10Values.energy}
             unit="kWh"
             icon={<BatteryCharging className="w-4 h-4 sm:w-5 sm:h-5" />}
             type="energy"
