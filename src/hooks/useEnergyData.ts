@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useSettings } from './useSettings';
 
 export interface EnergyDataPoint {
   timestamp: Date;
@@ -18,9 +19,8 @@ interface UseEnergyDataReturn {
   refetch: () => Promise<void>;
 }
 
-const REFRESH_INTERVAL = 5000; // 5 seconds
-
 export const useEnergyData = (): UseEnergyDataReturn => {
+  const { settings } = useSettings();
   const [data, setData] = useState<EnergyDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,11 +64,12 @@ export const useEnergyData = (): UseEnergyDataReturn => {
     // Initial fetch
     fetchData();
 
-    // Set up polling interval
-    const interval = setInterval(fetchData, REFRESH_INTERVAL);
+    // Set up polling interval using settings
+    const intervalMs = settings.refreshInterval * 1000;
+    const interval = setInterval(fetchData, intervalMs);
 
     return () => clearInterval(interval);
-  }, [fetchData]);
+  }, [fetchData, settings.refreshInterval]);
 
   const latestData = data.length > 0 ? data[data.length - 1] : null;
 

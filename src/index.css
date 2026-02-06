@@ -10,45 +10,45 @@
 
 @layer base {
   :root {
-    /* Light theme */
-    --background: 210 20% 98%;
-    --foreground: 220 20% 10%;
+    /* Light theme - clean white/light gray palette */
+    --background: 0 0% 98%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 10%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 10%;
+    --popover-foreground: 222 47% 11%;
 
     --primary: 199 89% 42%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 92%;
-    --secondary-foreground: 220 20% 10%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 220 14% 94%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
 
-    --accent: 199 89% 42%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 14% 88%;
-    --input: 220 14% 88%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
     --ring: 199 89% 42%;
 
     --radius: 0.75rem;
 
-    /* Energy metric tokens - light mode */
-    --voltage: 43 96% 45%;
-    --current: 199 89% 40%;
-    --power: 152 76% 36%;
-    --energy: 271 91% 55%;
+    /* Energy metric tokens - light mode (darker for visibility) */
+    --voltage: 43 96% 40%;
+    --current: 199 89% 35%;
+    --power: 152 76% 32%;
+    --energy: 271 91% 50%;
     
-    --gradient-start: 210 20% 98%;
-    --gradient-end: 210 20% 94%;
+    --gradient-start: 0 0% 98%;
+    --gradient-end: 210 20% 96%;
 
     --chart-1: 199 89% 42%;
     --chart-2: 43 96% 45%;
@@ -56,12 +56,12 @@
     --chart-4: 271 91% 55%;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 20% 10%;
+    --sidebar-foreground: 222 47% 11%;
     --sidebar-primary: 199 89% 42%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 94%;
-    --sidebar-accent-foreground: 220 20% 10%;
-    --sidebar-border: 220 14% 88%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 214 32% 91%;
     --sidebar-ring: 199 89% 42%;
   }
 
@@ -133,8 +133,15 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(220 25% 6%) 100%);
     min-height: 100vh;
+  }
+
+  :root body {
+    background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(210 20% 94%) 100%);
+  }
+
+  .dark body {
+    background: linear-gradient(180deg, hsl(var(--background)) 0%, hsl(220 25% 6%) 100%);
   }
 
   .font-mono {
@@ -158,12 +165,16 @@
   /* Metric Cards */
   .metric-card {
     @apply relative overflow-hidden rounded-2xl border border-border/50 p-5 sm:p-6;
+    background: hsl(var(--card));
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .dark .metric-card {
     background: linear-gradient(
       145deg,
       hsl(var(--card)) 0%,
       hsl(220 20% 9%) 100%
     );
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .metric-card:hover {
@@ -218,6 +229,10 @@
   /* Chart container */
   .chart-container {
     @apply rounded-2xl border border-border/50 p-4 sm:p-5;
+    background: hsl(var(--card));
+  }
+
+  .dark .chart-container {
     background: linear-gradient(
       145deg,
       hsl(var(--card)) 0%,
@@ -309,6 +324,10 @@
   /* Login card special styling */
   .login-card {
     @apply relative overflow-hidden;
+    background: hsl(var(--card));
+  }
+
+  .dark .login-card {
     background: linear-gradient(
       145deg,
       hsl(var(--card)) 0%,
@@ -334,6 +353,10 @@
   /* Stats panel */
   .stats-panel {
     @apply rounded-2xl border border-border/50;
+    background: hsl(var(--card));
+  }
+
+  .dark .stats-panel {
     background: linear-gradient(
       145deg,
       hsl(var(--card)) 0%,

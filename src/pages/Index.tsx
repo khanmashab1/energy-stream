@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
-import { Zap, Activity, Gauge, BatteryCharging, LogOut } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { useEnergyData } from '@/hooks/useEnergyData';
 import { useAuth } from '@/hooks/useAuth';
+import { useSettings } from '@/hooks/useSettings';
 import { MetricCard } from '@/components/MetricCard';
 import { EnergyChart } from '@/components/EnergyChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -16,11 +18,11 @@ import { ExportButton } from '@/components/ExportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 
-const POWER_THRESHOLD = 1000; // Watts - alert when power exceeds this
-
 const Index = () => {
+  const navigate = useNavigate();
   const { data, latestData, isLoading, error, lastUpdated, refetch } = useEnergyData();
   const { user, signOut } = useAuth();
+  const { settings } = useSettings();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
   // Filter data based on date range
@@ -52,6 +54,10 @@ const Index = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-end">
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
+            <Button variant="ghost" size="sm" onClick={() => navigate('/settings')} className="h-8 w-8 px-0">
+              <Settings className="w-4 h-4" />
+              <span className="sr-only">Settings</span>
+            </Button>
             <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
               {user?.email}
             </span>
@@ -71,7 +77,7 @@ const Index = () => {
         />
 
         {/* Power Threshold Alert */}
-        <PowerAlert currentPower={latestData?.power ?? null} threshold={POWER_THRESHOLD} />
+        <PowerAlert currentPower={latestData?.power ?? null} threshold={settings.powerThreshold} />
 
         {/* Filters and Export Row */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
@@ -170,7 +176,7 @@ const Index = () => {
         {/* Footer */}
         <footer className="mt-8 sm:mt-12 pt-6 border-t border-border/50 text-center">
           <p className="text-xs sm:text-sm text-muted-foreground">
-            ESP32 Smart Energy Meter • Auto-refresh every 5 seconds
+            ESP32 Smart Energy Meter • Auto-refresh every {settings.refreshInterval} seconds
           </p>
         </footer>
       </main>
