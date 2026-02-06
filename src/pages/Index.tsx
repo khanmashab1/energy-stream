@@ -9,7 +9,6 @@ import { useSettings } from '@/hooks/useSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAdmin } from '@/hooks/useAdmin';
 import { useChartData } from '@/hooks/useChartData';
-import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { MetricCard } from '@/components/MetricCard';
 import { PeriodChart } from '@/components/PeriodChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -19,7 +18,6 @@ import { StatisticsPanel } from '@/components/StatisticsPanel';
 import { PowerAlert } from '@/components/PowerAlert';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { PeriodExportButton } from '@/components/PeriodExportButton';
-import { PDFReportButton } from '@/components/PDFReportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
@@ -27,9 +25,6 @@ import { TimePeriodSelector, TimePeriod } from '@/components/TimePeriodSelector'
 import { ComparisonPanel } from '@/components/ComparisonPanel';
 import { PowerGauge } from '@/components/PowerGauge';
 import { ComparisonChart } from '@/components/ComparisonChart';
-import { PowerHeatmap } from '@/components/PowerHeatmap';
-import { UsageForecast } from '@/components/UsageForecast';
-import { PushNotificationToggle } from '@/components/PushNotificationToggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
@@ -42,7 +37,6 @@ const Index = () => {
   const { settings } = useSettings();
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
   const { isAdmin } = useAdmin();
-  const { isSubscribed, sendNotification } = usePushNotifications();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [timePeriod, setTimePeriod] = useState<TimePeriod>('daily');
   
@@ -104,16 +98,6 @@ const Index = () => {
         });
         
         sendEmailAlert(power, powerThreshold);
-        
-        // Send push notification if enabled
-        if (isSubscribed) {
-          sendNotification('⚡ High Power Alert!', {
-            body: `Power consumption (${power.toFixed(1)}W) exceeds ${powerThreshold}W threshold`,
-            tag: 'power-alert',
-            requireInteraction: true,
-          });
-        }
-        
         lastAlertPower.current = power;
       }
     } else {
@@ -229,7 +213,6 @@ const Index = () => {
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-end">
           <div className="flex items-center gap-2 sm:gap-3">
-            <PushNotificationToggle />
             <NotificationPanel
               notifications={notifications}
               unreadCount={unreadCount}
@@ -281,12 +264,6 @@ const Index = () => {
             </span>
             <PeriodExportButton 
               data={data} 
-              className="h-8 sm:h-9 border-border/50"
-            />
-            <PDFReportButton
-              data={data}
-              electricityRate={settings.electricityRate}
-              dailyGoal={settings.dailyEnergyGoal}
               className="h-8 sm:h-9 border-border/50"
             />
           </div>
@@ -385,24 +362,9 @@ const Index = () => {
           />
         </div>
 
-        {/* Usage Forecast */}
-        <div className="mb-6 sm:mb-8">
-          <UsageForecast
-            data={data}
-            electricityRate={settings.electricityRate}
-            dailyGoal={settings.dailyEnergyGoal}
-            isLoading={isLoading && data.length === 0}
-          />
-        </div>
-
         {/* Statistics Panel */}
         <div className="mb-6 sm:mb-8">
           <StatisticsPanel data={filteredData} isLoading={isLoading && data.length === 0} />
-        </div>
-
-        {/* Power Heatmap */}
-        <div className="mb-6 sm:mb-8">
-          <PowerHeatmap data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
         {/* Charts Grid with Period Data */}
@@ -460,7 +422,7 @@ const Index = () => {
               title="Power Comparison"
               unit="W"
               currentColor="hsl(152, 76%, 46%)"
-              previousColor="hsl(152, 50%, 35%)"
+              previousColor="hsl(152, 76%, 46%)"
               timePeriod={timePeriod}
               isLoading={isLoading && data.length === 0}
             />
@@ -471,7 +433,7 @@ const Index = () => {
               title="Energy Comparison"
               unit="kWh"
               currentColor="hsl(271, 91%, 65%)"
-              previousColor="hsl(271, 60%, 45%)"
+              previousColor="hsl(271, 91%, 65%)"
               timePeriod={timePeriod}
               isLoading={isLoading && data.length === 0}
             />
@@ -479,28 +441,10 @@ const Index = () => {
         </div>
 
         {/* Footer */}
-        <footer className="mt-8 sm:mt-12 pt-6 border-t border-border/50">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-power animate-pulse" />
-              <span className="text-xs sm:text-sm text-muted-foreground">
-                Live Data • Refreshing every {settings.refreshInterval}s
-              </span>
-            </div>
-            <div className="text-center sm:text-right">
-              <p className="text-xs sm:text-sm font-medium text-foreground">
-                ESP32 Smart Energy Meter
-              </p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">
-                Real-time monitoring • {data.length} records loaded
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-border/30 text-center">
-            <p className="text-[10px] text-muted-foreground/70">
-              Powered by ESP32 & Google Sheets Integration • Built with Lovable
-            </p>
-          </div>
+        <footer className="mt-8 sm:mt-12 pt-6 border-t border-border/50 text-center">
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            ESP32 Smart Energy Meter • Auto-refresh every {settings.refreshInterval} seconds
+          </p>
         </footer>
       </main>
     </div>

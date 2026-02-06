@@ -203,11 +203,11 @@ export const ComparisonChart = ({
             wrapperStyle={{ fontSize: '12px' }}
           />
           <Area
-            type="linear"
+            type="monotone"
             dataKey="previous"
             name={labels.previous}
             stroke={previousColor}
-            strokeWidth={1.5}
+            strokeWidth={2}
             strokeDasharray="4 4"
             fill={`url(#gradient-previous-${dataKey})`}
             dot={false}
@@ -215,11 +215,11 @@ export const ComparisonChart = ({
             connectNulls={false}
           />
           <Area
-            type="linear"
+            type="monotone"
             dataKey="current"
             name={labels.current}
             stroke={currentColor}
-            strokeWidth={1.5}
+            strokeWidth={2}
             fill={`url(#gradient-current-${dataKey})`}
             dot={false}
             animationDuration={300}
