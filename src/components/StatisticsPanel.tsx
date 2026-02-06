@@ -34,30 +34,30 @@ const StatRow = ({
   unit: string;
   colorClass: string;
 }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 py-3 sm:py-4 border-b border-border/30 last:border-0">
-    <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
-      <div className={`w-2 h-2 rounded-full ${colorClass}`} />
-      <span className="font-medium text-foreground text-sm">{label}</span>
+  <div className="grid grid-cols-4 gap-2 sm:gap-4 py-2.5 sm:py-4 border-b border-border/30 last:border-0">
+    <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0 ${colorClass}`} />
+      <span className="font-medium text-foreground text-xs sm:text-sm truncate">{label}</span>
     </div>
-    <div className="flex items-center gap-1.5">
-      <TrendingDown className="w-3 h-3 text-current" />
-      <span className="text-sm font-mono text-muted-foreground">
+    <div className="flex items-center gap-1">
+      <TrendingDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-current shrink-0" />
+      <span className="text-[11px] sm:text-sm font-mono text-muted-foreground truncate">
         {stats.min.toFixed(2)}
-        <span className="text-xs ml-0.5 opacity-70">{unit}</span>
+        <span className="text-[9px] sm:text-xs ml-0.5 opacity-70">{unit}</span>
       </span>
     </div>
-    <div className="flex items-center gap-1.5">
-      <TrendingUp className="w-3 h-3 text-voltage" />
-      <span className="text-sm font-mono text-muted-foreground">
+    <div className="flex items-center gap-1">
+      <TrendingUp className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-voltage shrink-0" />
+      <span className="text-[11px] sm:text-sm font-mono text-muted-foreground truncate">
         {stats.max.toFixed(2)}
-        <span className="text-xs ml-0.5 opacity-70">{unit}</span>
+        <span className="text-[9px] sm:text-xs ml-0.5 opacity-70">{unit}</span>
       </span>
     </div>
-    <div className="flex items-center gap-1.5 col-span-2 sm:col-span-1">
-      <Activity className="w-3 h-3 text-power" />
-      <span className="text-sm font-mono text-muted-foreground">
+    <div className="flex items-center gap-1">
+      <Activity className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-power shrink-0" />
+      <span className="text-[11px] sm:text-sm font-mono text-muted-foreground truncate">
         {stats.avg.toFixed(2)}
-        <span className="text-xs ml-0.5 opacity-70">{unit}</span>
+        <span className="text-[9px] sm:text-xs ml-0.5 opacity-70">{unit}</span>
       </span>
     </div>
   </div>
@@ -99,13 +99,13 @@ export const StatisticsPanel = ({ data, isLoading }: StatisticsPanelProps) => {
           </span>
         </div>
       </CardHeader>
-      <CardContent className="pt-0">
-        {/* Header Row - Hidden on mobile */}
-        <div className="hidden sm:grid grid-cols-4 gap-4 pb-2 border-b border-border/50 text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider">
+      <CardContent className="pt-0 px-3 sm:px-6">
+        {/* Header Row */}
+        <div className="grid grid-cols-4 gap-2 sm:gap-4 pb-2 border-b border-border/50 text-[9px] sm:text-xs text-muted-foreground uppercase tracking-wider">
           <span>Metric</span>
           <span>Min</span>
           <span>Max</span>
-          <span>Average</span>
+          <span>Avg</span>
         </div>
         
         <StatRow label="Voltage" stats={voltageStats} unit="V" colorClass="bg-voltage" />
