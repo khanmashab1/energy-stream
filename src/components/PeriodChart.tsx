@@ -210,10 +210,10 @@ export const PeriodChart = ({
               )}
             />
             <Area
-              type="monotone"
+              type="linear"
               dataKey={dataKey}
               stroke={color}
-              strokeWidth={2}
+              strokeWidth={1.5}
               fill={`url(#gradient-period-${dataKey})`}
               dot={false}
               animationDuration={300}
