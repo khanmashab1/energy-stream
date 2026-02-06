@@ -33,14 +33,14 @@ export const DashboardHeader = ({ lastUpdated, isLoading, onRefresh }: Dashboard
               <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-power animate-pulse" />
               <span className="font-mono text-xs sm:text-sm text-muted-foreground">
                 {lastUpdated 
-                  ? format(lastUpdated, 'HH:mm:ss')
+                  ? `Updated: ${format(lastUpdated, 'h:mm:ss a')}`
                   : 'Connecting...'
                 }
               </span>
             </div>
             {lastUpdated && (
               <span className="text-[10px] text-muted-foreground/70 px-2">
-                Data received: {format(lastUpdated, 'MMM d, yyyy • h:mm:ss a')}
+                {format(lastUpdated, 'MMM d, yyyy')}
               </span>
             )}
           </div>
