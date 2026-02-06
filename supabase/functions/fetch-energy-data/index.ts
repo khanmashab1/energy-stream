@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,60 +7,99 @@ const corsHeaders = {
 };
 
 const SHEET_ID = '1pwetSD96HxJCB3RoxqtnKHTT7NBEy6TDZfFu1wj9q_o';
-
-// Simple in-memory cache
-let cachedData: any = null;
-let cacheTimestamp: number = 0;
-const CACHE_DURATION_MS = 5000; // Cache for 5 seconds to reduce API calls
+const CACHE_DURATION_SECONDS = 60; // Only fetch from Google Sheets every 60 seconds
 
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
   try {
-    // Return cached data if still valid
-    const now = Date.now();
-    if (cachedData && (now - cacheTimestamp) < CACHE_DURATION_MS) {
-      return new Response(
-        JSON.stringify({ data: cachedData, error: null, cached: true }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Check if we have recent cached data in database
+    const { data: cacheMeta } = await supabase
+      .from('energy_cache_meta')
+      .select('last_fetched_at, record_count')
+      .eq('id', 'latest')
+      .single();
+
+    const now = new Date();
+    const cacheAge = cacheMeta 
+      ? (now.getTime() - new Date(cacheMeta.last_fetched_at).getTime()) / 1000 
+      : Infinity;
+
+    // If cache is fresh, return data from database
+    if (cacheAge < CACHE_DURATION_SECONDS && cacheMeta?.record_count > 0) {
+      const { data: readings, error: readError } = await supabase
+        .from('energy_readings')
+        .select('timestamp, voltage, current, power, energy')
+        .order('timestamp', { ascending: true })
+        .limit(200);
+
+      if (!readError && readings && readings.length > 0) {
+        return new Response(
+          JSON.stringify({ data: readings, error: null, cached: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
-    // Use Google Visualization API for public sheets with timeout
+    // Fetch fresh data from Google Sheets
     const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
     
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
     
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; EnergyDashboard/1.0)',
-      },
-      signal: controller.signal,
-    });
+    let response;
+    try {
+      response = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EnergyDashboard/1.0)' },
+        signal: controller.signal,
+      });
+    } catch (fetchError) {
+      clearTimeout(timeoutId);
+      // On fetch error, try to return cached data from DB
+      const { data: fallbackData } = await supabase
+        .from('energy_readings')
+        .select('timestamp, voltage, current, power, energy')
+        .order('timestamp', { ascending: true })
+        .limit(200);
+      
+      if (fallbackData && fallbackData.length > 0) {
+        return new Response(
+          JSON.stringify({ data: fallbackData, error: null, stale: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      throw fetchError;
+    }
     
     clearTimeout(timeoutId);
     
     if (!response.ok) {
-      // If rate limited, return cached data or throw
+      // On rate limit or error, return cached data
       if (response.status === 429) {
-        if (cachedData) {
+        const { data: fallbackData } = await supabase
+          .from('energy_readings')
+          .select('timestamp, voltage, current, power, energy')
+          .order('timestamp', { ascending: true })
+          .limit(200);
+        
+        if (fallbackData && fallbackData.length > 0) {
           return new Response(
-            JSON.stringify({ data: cachedData, error: null, rateLimited: true }),
+            JSON.stringify({ data: fallbackData, error: null, rateLimited: true }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
-        throw new Error('Rate limited by Google Sheets. Please wait a moment and try again.');
+        throw new Error('Rate limited. Please wait and try again.');
       }
-      throw new Error(`Failed to fetch from Google Sheets: ${response.status} ${response.statusText}`);
+      throw new Error(`Google Sheets error: ${response.status}`);
     }
     
     const csvText = await response.text();
-    
-    // Parse CSV data
     const lines = csvText.trim().split('\n');
     
     if (lines.length <= 1) {
@@ -69,23 +109,18 @@ serve(async (req) => {
       );
     }
     
-    const dataLines = lines.slice(1); // Skip header
-    const MAX_ROWS = 200;
-    
+    const dataLines = lines.slice(1);
     const parsedData = dataLines
       .map((line) => {
         const values = line.split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-        
         if (values.length < 5) return null;
         
         const [timestampStr, voltageStr, currentStr, powerStr, energyStr] = values;
         
-        // Parse timestamp
         let timestamp: string;
         try {
           let date = new Date(timestampStr);
           if (isNaN(date.getTime())) {
-            // Try DD/MM/YYYY HH:MM:SS format
             const parts = timestampStr.match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+):(\d+)/);
             if (parts) {
               date = new Date(
@@ -110,33 +145,58 @@ serve(async (req) => {
         const power = parseFloat(powerStr);
         const energy = parseFloat(energyStr);
         
-        if ([voltage, current, power, energy].some(isNaN)) {
-          return null;
-        }
+        if ([voltage, current, power, energy].some(isNaN)) return null;
         
         return { timestamp, voltage, current, power, energy };
       })
       .filter((point) => point !== null)
-      .slice(-MAX_ROWS);
+      .slice(-200);
 
-    // Update cache
-    cachedData = parsedData;
-    cacheTimestamp = Date.now();
+    // Store in database (upsert to avoid duplicates)
+    if (parsedData.length > 0) {
+      // Clear old data and insert new
+      await supabase.from('energy_readings').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      
+      await supabase.from('energy_readings').insert(
+        parsedData.map(p => ({
+          timestamp: p.timestamp,
+          voltage: p.voltage,
+          current: p.current,
+          power: p.power,
+          energy: p.energy,
+        }))
+      );
+
+      // Update cache metadata
+      await supabase.from('energy_cache_meta').upsert({
+        id: 'latest',
+        last_fetched_at: new Date().toISOString(),
+        record_count: parsedData.length,
+      });
+    }
 
     return new Response(
       JSON.stringify({ data: parsedData, error: null }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Error fetching energy data:', error);
+    console.error('Error:', error);
     
-    // Return cached data if available, even if stale
-    if (cachedData) {
-      return new Response(
-        JSON.stringify({ data: cachedData, error: null, stale: true }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    // Last resort: try to get any cached data
+    try {
+      const { data: fallbackData } = await supabase
+        .from('energy_readings')
+        .select('timestamp, voltage, current, power, energy')
+        .order('timestamp', { ascending: true })
+        .limit(200);
+      
+      if (fallbackData && fallbackData.length > 0) {
+        return new Response(
+          JSON.stringify({ data: fallbackData, error: null, stale: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    } catch {}
     
     return new Response(
       JSON.stringify({ data: null, error: error.message }),
