@@ -1,14 +1,23 @@
 import { useState, useCallback } from 'react';
 
+export type NotificationType = 
+  | 'power_alert' 
+  | 'voltage_alert' 
+  | 'energy_milestone' 
+  | 'info' 
+  | 'warning' 
+  | 'success';
+
 export interface Notification {
   id: string;
-  type: 'power_alert' | 'info' | 'warning';
+  type: NotificationType;
   title: string;
   message: string;
   timestamp: Date;
   read: boolean;
-  power?: number;
+  value?: number;
   threshold?: number;
+  unit?: string;
 }
 
 interface UseNotificationsReturn {
