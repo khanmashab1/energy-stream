@@ -14,10 +14,14 @@ serve(async (req) => {
   }
 
   try {
-    // Fetch CSV from Google Sheets (public sheet)
-    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`;
+    // Use Google Visualization API for public sheets (more reliable from server)
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
     
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; EnergyDashboard/1.0)',
+      },
+    });
     
     if (!response.ok) {
       throw new Error(`Failed to fetch from Google Sheets: ${response.status} ${response.statusText}`);
