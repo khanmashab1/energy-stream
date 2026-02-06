@@ -13,6 +13,7 @@ import { StatisticsPanel } from '@/components/StatisticsPanel';
 import { PowerAlert } from '@/components/PowerAlert';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { ExportButton } from '@/components/ExportButton';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 
 const POWER_THRESHOLD = 1000; // Watts - alert when power exceeds this
@@ -50,6 +51,7 @@ const Index = () => {
       <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-end">
           <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
               {user?.email}
             </span>
