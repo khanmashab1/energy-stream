@@ -1,11 +1,111 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { Zap, Activity, Gauge, BatteryCharging } from 'lucide-react';
+import { useEnergyData } from '@/hooks/useEnergyData';
+import { MetricCard } from '@/components/MetricCard';
+import { EnergyChart } from '@/components/EnergyChart';
+import { DashboardHeader } from '@/components/DashboardHeader';
+import { LoadingState } from '@/components/LoadingState';
+import { ErrorState } from '@/components/ErrorState';
 
 const Index = () => {
+  const { data, latestData, isLoading, error, lastUpdated, refetch } = useEnergyData();
+
+  // Show initial loading state
+  if (isLoading && data.length === 0) {
+    return <LoadingState />;
+  }
+
+  // Show error state if we have no data
+  if (error && data.length === 0) {
+    return <ErrorState error={error} onRetry={refetch} />;
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto">
+        <DashboardHeader 
+          lastUpdated={lastUpdated} 
+          isLoading={isLoading} 
+          onRefresh={refetch} 
+        />
+
+        {/* Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <MetricCard
+            title="Voltage"
+            value={latestData?.voltage ?? null}
+            unit="V"
+            icon={<Zap className="w-5 h-5" />}
+            type="voltage"
+            isLoading={isLoading && !latestData}
+          />
+          <MetricCard
+            title="Current"
+            value={latestData?.current ?? null}
+            unit="A"
+            icon={<Activity className="w-5 h-5" />}
+            type="current"
+            isLoading={isLoading && !latestData}
+          />
+          <MetricCard
+            title="Power"
+            value={latestData?.power ?? null}
+            unit="W"
+            icon={<Gauge className="w-5 h-5" />}
+            type="power"
+            isLoading={isLoading && !latestData}
+          />
+          <MetricCard
+            title="Energy"
+            value={latestData?.energy ?? null}
+            unit="kWh"
+            icon={<BatteryCharging className="w-5 h-5" />}
+            type="energy"
+            isLoading={isLoading && !latestData}
+          />
+        </div>
+
+        {/* Charts Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <EnergyChart
+            data={data}
+            dataKey="voltage"
+            title="Voltage Over Time"
+            unit="V"
+            color="hsl(45, 100%, 51%)"
+            isLoading={isLoading && data.length === 0}
+          />
+          <EnergyChart
+            data={data}
+            dataKey="current"
+            title="Current Over Time"
+            unit="A"
+            color="hsl(191, 100%, 50%)"
+            isLoading={isLoading && data.length === 0}
+          />
+          <EnergyChart
+            data={data}
+            dataKey="power"
+            title="Power Over Time"
+            unit="W"
+            color="hsl(142, 76%, 46%)"
+            isLoading={isLoading && data.length === 0}
+          />
+          <EnergyChart
+            data={data}
+            dataKey="energy"
+            title="Energy Over Time"
+            unit="kWh"
+            color="hsl(280, 100%, 65%)"
+            isLoading={isLoading && data.length === 0}
+          />
+        </div>
+
+        {/* Footer */}
+        <footer className="mt-8 pt-6 border-t border-border text-center text-muted-foreground text-sm">
+          <p>
+            Real-time data from ESP32 Smart Energy Meter • Auto-refresh every 5 seconds
+          </p>
+        </footer>
       </div>
     </div>
   );
