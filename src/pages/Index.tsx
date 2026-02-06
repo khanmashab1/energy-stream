@@ -1,4 +1,7 @@
+import { useState, useMemo } from 'react';
 import { Zap, Activity, Gauge, BatteryCharging, LogOut } from 'lucide-react';
+import { DateRange } from 'react-day-picker';
+import { isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import { useEnergyData } from '@/hooks/useEnergyData';
 import { useAuth } from '@/hooks/useAuth';
 import { MetricCard } from '@/components/MetricCard';
@@ -8,13 +11,28 @@ import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
 import { StatisticsPanel } from '@/components/StatisticsPanel';
 import { PowerAlert } from '@/components/PowerAlert';
+import { DateRangePicker } from '@/components/DateRangePicker';
+import { ExportButton } from '@/components/ExportButton';
 import { Button } from '@/components/ui/button';
 
-const POWER_THRESHOLD = 100; // Watts - alert when power exceeds this
+const POWER_THRESHOLD = 1000; // Watts - alert when power exceeds this
 
 const Index = () => {
   const { data, latestData, isLoading, error, lastUpdated, refetch } = useEnergyData();
   const { user, signOut } = useAuth();
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+
+  // Filter data based on date range
+  const filteredData = useMemo(() => {
+    if (!dateRange?.from) return data;
+    
+    const from = startOfDay(dateRange.from);
+    const to = dateRange.to ? endOfDay(dateRange.to) : endOfDay(dateRange.from);
+    
+    return data.filter(point => 
+      isWithinInterval(point.timestamp, { start: from, end: to })
+    );
+  }, [data, dateRange]);
 
   // Show initial loading state
   if (isLoading && data.length === 0) {
@@ -52,6 +70,23 @@ const Index = () => {
 
         {/* Power Threshold Alert */}
         <PowerAlert currentPower={latestData?.power ?? null} threshold={POWER_THRESHOLD} />
+
+        {/* Filters and Export Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <DateRangePicker 
+            dateRange={dateRange} 
+            onDateRangeChange={setDateRange} 
+          />
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {filteredData.length} of {data.length} records
+            </span>
+            <ExportButton 
+              data={filteredData} 
+              className="h-8 sm:h-9 border-border/50"
+            />
+          </div>
+        </div>
 
         {/* Metric Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
@@ -91,13 +126,13 @@ const Index = () => {
 
         {/* Statistics Panel */}
         <div className="mb-6 sm:mb-8">
-          <StatisticsPanel data={data} isLoading={isLoading && data.length === 0} />
+          <StatisticsPanel data={filteredData} isLoading={isLoading && data.length === 0} />
         </div>
 
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           <EnergyChart
-            data={data}
+            data={filteredData}
             dataKey="voltage"
             title="Voltage Over Time"
             unit="V"
@@ -105,7 +140,7 @@ const Index = () => {
             isLoading={isLoading && data.length === 0}
           />
           <EnergyChart
-            data={data}
+            data={filteredData}
             dataKey="current"
             title="Current Over Time"
             unit="A"
@@ -113,7 +148,7 @@ const Index = () => {
             isLoading={isLoading && data.length === 0}
           />
           <EnergyChart
-            data={data}
+            data={filteredData}
             dataKey="power"
             title="Power Over Time"
             unit="W"
@@ -121,7 +156,7 @@ const Index = () => {
             isLoading={isLoading && data.length === 0}
           />
           <EnergyChart
-            data={data}
+            data={filteredData}
             dataKey="energy"
             title="Energy Over Time"
             unit="kWh"
