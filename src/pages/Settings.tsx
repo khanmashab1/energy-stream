@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging } from 'lucide-react';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging, DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,6 +26,7 @@ const Settings = () => {
   const [notificationEmail, setNotificationEmail] = useState(settings.notificationEmail || user?.email || '');
   const [voltageAlerts, setVoltageAlerts] = useState(settings.voltageAlerts);
   const [energyMilestones, setEnergyMilestones] = useState(settings.energyMilestones);
+  const [electricityRate, setElectricityRate] = useState(settings.electricityRate);
 
   const handleSave = () => {
     updateSettings({
@@ -38,6 +39,7 @@ const Settings = () => {
       notificationEmail,
       voltageAlerts,
       energyMilestones,
+      electricityRate,
     });
     toast.success('Settings saved successfully!');
   };
@@ -52,6 +54,7 @@ const Settings = () => {
     setNotificationEmail(user?.email || '');
     setVoltageAlerts(DEFAULT_SETTINGS.voltageAlerts);
     setEnergyMilestones(DEFAULT_SETTINGS.energyMilestones);
+    setElectricityRate(DEFAULT_SETTINGS.electricityRate);
     resetSettings();
     toast.info('Settings reset to defaults');
   };
@@ -246,6 +249,41 @@ const Settings = () => {
                   </p>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Electricity Rate Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <DollarSign className="w-5 h-5 text-power" />
+                Electricity Rate
+              </CardTitle>
+              <CardDescription>
+                Set your electricity rate for cost estimation
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="electricityRate">Rate per kWh</Label>
+                <div className="flex gap-2">
+                  <span className="flex items-center text-muted-foreground px-2">Rs</span>
+                  <Input
+                    id="electricityRate"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={0.5}
+                    value={electricityRate}
+                    onChange={(e) => setElectricityRate(Number(e.target.value))}
+                    className="font-mono"
+                  />
+                  <span className="flex items-center text-muted-foreground px-2">/ kWh</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Used to calculate estimated electricity costs
+                </p>
+              </div>
             </CardContent>
           </Card>
 

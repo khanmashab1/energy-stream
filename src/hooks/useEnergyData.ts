@@ -36,21 +36,20 @@ export const useEnergyData = (): UseEnergyDataReturn => {
       }
       
       if (responseData?.error) {
-        throw new Error(responseData.error);
+        console.warn('API warning:', responseData.error);
       }
       
-      if (!responseData?.data || responseData.data.length === 0) {
-        throw new Error('No valid data found in the spreadsheet');
+      if (responseData?.data && responseData.data.length > 0) {
+        // Convert ISO strings back to Date objects
+        const parsedData: EnergyDataPoint[] = responseData.data.map((point: any) => ({
+          ...point,
+          timestamp: new Date(point.timestamp),
+        }));
+        
+        setData(parsedData);
+        setError(null);
       }
       
-      // Convert ISO strings back to Date objects
-      const parsedData: EnergyDataPoint[] = responseData.data.map((point: any) => ({
-        ...point,
-        timestamp: new Date(point.timestamp),
-      }));
-      
-      setData(parsedData);
-      setError(null);
       setLastUpdated(new Date());
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';

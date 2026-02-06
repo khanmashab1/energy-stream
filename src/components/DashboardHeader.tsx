@@ -28,14 +28,21 @@ export const DashboardHeader = ({ lastUpdated, isLoading, onRefresh }: Dashboard
         </div>
         
         <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50">
-            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-power animate-pulse" />
-            <span className="font-mono text-xs sm:text-sm text-muted-foreground">
-              {lastUpdated 
-                ? format(lastUpdated, 'HH:mm:ss')
-                : 'Connecting...'
-              }
-            </span>
+          <div className="flex flex-col items-end gap-0.5">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50">
+              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-power animate-pulse" />
+              <span className="font-mono text-xs sm:text-sm text-muted-foreground">
+                {lastUpdated 
+                  ? format(lastUpdated, 'HH:mm:ss')
+                  : 'Connecting...'
+                }
+              </span>
+            </div>
+            {lastUpdated && (
+              <span className="text-[10px] text-muted-foreground/70 px-2">
+                Data received: {format(lastUpdated, 'MMM d, yyyy • h:mm:ss a')}
+              </span>
+            )}
           </div>
           
           <Button 
