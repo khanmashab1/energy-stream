@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { useSettings } from '@/hooks/useSettings';
+import { useAuth } from '@/hooks/useAuth';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { toast } from 'sonner';
+
+const Settings = () => {
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+  const { settings, updateSettings, resetSettings, DEFAULT_SETTINGS } = useSettings();
+  
+  const [powerThreshold, setPowerThreshold] = useState(settings.powerThreshold);
+  const [refreshInterval, setRefreshInterval] = useState(settings.refreshInterval);
+
+  const handleSave = () => {
+    updateSettings({
+      powerThreshold,
+      refreshInterval,
+    });
+    toast.success('Settings saved successfully!');
+  };
+
+  const handleReset = () => {
+    setPowerThreshold(DEFAULT_SETTINGS.powerThreshold);
+    setRefreshInterval(DEFAULT_SETTINGS.refreshInterval);
+    resetSettings();
+    toast.info('Settings reset to defaults');
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Top bar */}
+      <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-lg border-b border-border/50">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/')} className="gap-2">
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">Back to Dashboard</span>
+          </Button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
+            <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
+              {user?.email}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Settings</h1>
+          <p className="text-muted-foreground mt-1">Customize your energy monitoring dashboard</p>
+        </div>
+
+        <div className="space-y-6">
+          {/* Power Threshold Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Zap className="w-5 h-5 text-voltage" />
+                Power Alert Threshold
+              </CardTitle>
+              <CardDescription>
+                Set the power consumption threshold for high power alerts
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="powerThreshold">Threshold Value</Label>
+                  <span className="text-sm font-mono text-primary">{powerThreshold}W</span>
+                </div>
+                <Slider
+                  id="powerThreshold"
+                  min={50}
+                  max={5000}
+                  step={50}
+                  value={[powerThreshold]}
+                  onValueChange={([value]) => setPowerThreshold(value)}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>50W</span>
+                  <span>5000W</span>
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="powerInput">Or enter a specific value</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="powerInput"
+                    type="number"
+                    min={10}
+                    max={10000}
+                    value={powerThreshold}
+                    onChange={(e) => setPowerThreshold(Math.max(10, Math.min(10000, Number(e.target.value))))}
+                    className="font-mono"
+                  />
+                  <span className="flex items-center text-muted-foreground px-2">W</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Refresh Interval Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <RefreshCw className="w-5 h-5 text-current" />
+                Data Refresh Interval
+              </CardTitle>
+              <CardDescription>
+                Set how often the dashboard fetches new energy data
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="refreshInterval">Refresh Every</Label>
+                  <span className="text-sm font-mono text-primary">{refreshInterval}s</span>
+                </div>
+                <Slider
+                  id="refreshInterval"
+                  min={1}
+                  max={60}
+                  step={1}
+                  value={[refreshInterval]}
+                  onValueChange={([value]) => setRefreshInterval(value)}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>1s</span>
+                  <span>60s</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 5, 10, 30].map((interval) => (
+                  <Button
+                    key={interval}
+                    variant={refreshInterval === interval ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setRefreshInterval(interval)}
+                    className="font-mono"
+                  >
+                    {interval}s
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Actions */}
+          <div className="flex flex-col sm:flex-row gap-3 pt-4">
+            <Button onClick={handleSave} className="flex-1 gap-2">
+              <Save className="w-4 h-4" />
+              Save Settings
+            </Button>
+            <Button variant="outline" onClick={handleReset} className="gap-2">
+              <RotateCcw className="w-4 h-4" />
+              Reset to Defaults
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default Settings;
