@@ -1,11 +1,13 @@
 import { ReactNode } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Sparkline } from './Sparkline';
 
 interface MetricCardProps {
   title: string;
   value: number | null;
   previousValue?: number | null;
+  historicalValues?: number[];
   unit: string;
   icon: ReactNode;
   type: 'voltage' | 'current' | 'power' | 'energy';
@@ -46,7 +48,23 @@ const calculateTrend = (current: number | null, previous: number | null) => {
   };
 };
 
-export const MetricCard = ({ title, value, previousValue, unit, icon, type, isLoading }: MetricCardProps) => {
+const typeColors: Record<string, string> = {
+  voltage: 'hsl(43, 96%, 56%)',
+  current: 'hsl(199, 89%, 48%)',
+  power: 'hsl(152, 76%, 46%)',
+  energy: 'hsl(271, 91%, 65%)',
+};
+
+export const MetricCard = ({ 
+  title, 
+  value, 
+  previousValue, 
+  historicalValues = [],
+  unit, 
+  icon, 
+  type, 
+  isLoading 
+}: MetricCardProps) => {
   const glowClass = {
     voltage: 'glow-text-voltage',
     current: 'glow-text-current',
@@ -113,7 +131,7 @@ export const MetricCard = ({ title, value, previousValue, unit, icon, type, isLo
 
       {/* Trend Indicator */}
       {!isLoading && previousValue !== undefined && (
-        <div className={cn('flex items-center gap-1 mt-2 sm:mt-3 text-xs sm:text-sm', trendColorClass)}>
+        <div className={cn('flex items-center gap-1 mt-2 text-xs sm:text-sm', trendColorClass)}>
           <TrendIcon className="w-3 h-3 sm:w-4 sm:h-4" />
           {trend.direction !== 'stable' ? (
             <span className="font-mono">
@@ -123,6 +141,22 @@ export const MetricCard = ({ title, value, previousValue, unit, icon, type, isLo
             <span>Stable</span>
           )}
           <span className="text-muted-foreground ml-1">vs prev</span>
+        </div>
+      )}
+
+      {/* Sparkline Chart */}
+      {!isLoading && historicalValues.length > 1 && (
+        <div className="mt-3 pt-3 border-t border-border/30">
+          <Sparkline 
+            data={historicalValues} 
+            color={typeColors[type]} 
+          />
+          <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+            <span>Last {historicalValues.length} readings</span>
+            <span className="font-mono">
+              {Math.min(...historicalValues).toFixed(1)} - {Math.max(...historicalValues).toFixed(1)} {unit}
+            </span>
+          </div>
         </div>
       )}
     </div>
