@@ -219,9 +219,35 @@ const Index = () => {
     return <DashboardSkeleton />;
   }
 
-  // Show error state if we have no data
+  // Show error state only if we have an actual error AND no data
   if (error && data.length === 0) {
     return <ErrorState error={error} onRetry={refetch} />;
+  }
+
+  // Show waiting state if we have no data but no error (empty response from backend)
+  if (!isLoading && data.length === 0 && !error) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="text-center max-w-md">
+          <div className="inline-flex p-4 rounded-full bg-primary/10 mb-6 animate-pulse">
+            <Activity className="w-12 h-12 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground mb-2">
+            Waiting for Data
+          </h2>
+          <p className="text-muted-foreground mb-6">
+            Your energy monitor is connected. Data will appear once the ESP device sends readings to Google Sheets.
+          </p>
+          <Button onClick={refetch} className="bg-primary hover:bg-primary/90">
+            <Activity className="w-4 h-4 mr-2" />
+            Check Again
+          </Button>
+          <p className="text-xs text-muted-foreground mt-4">
+            Refreshing every {settings.refreshInterval} seconds...
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (

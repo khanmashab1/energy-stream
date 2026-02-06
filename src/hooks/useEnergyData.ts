@@ -29,9 +29,9 @@ export const useEnergyData = (): UseEnergyDataReturn => {
 
   const fetchData = useCallback(async () => {
     try {
-      // Add timeout to prevent infinite loading (10 seconds)
+      // Add timeout to prevent infinite loading (30 seconds to allow retries)
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
       
       const { data: responseData, error: fetchError } = await supabase.functions.invoke('fetch-energy-data');
       
@@ -45,8 +45,19 @@ export const useEnergyData = (): UseEnergyDataReturn => {
         throw new Error(responseData.error);
       }
       
+      // Handle empty data gracefully (not an error, just waiting for data)
       if (!responseData?.data || responseData.data.length === 0) {
-        throw new Error('No valid data found in the spreadsheet');
+        // If we already have data, keep it; otherwise set empty
+        if (data.length === 0) {
+          setData([]);
+          // Show warning if provided, otherwise generic message
+          if (responseData?.warning) {
+            console.log('Data warning:', responseData.warning);
+          }
+        }
+        setError(null);
+        setLastUpdated(new Date());
+        return;
       }
       
       // Convert ISO strings back to Date objects
@@ -62,12 +73,15 @@ export const useEnergyData = (): UseEnergyDataReturn => {
       const errorMessage = err instanceof Error 
         ? (err.name === 'AbortError' ? 'Connection timeout - please try again' : err.message)
         : 'Unknown error occurred';
-      setError(errorMessage);
+      // Only set error if we don't have any existing data
+      if (data.length === 0) {
+        setError(errorMessage);
+      }
       console.error('Error fetching energy data:', err);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [data.length]);
 
   useEffect(() => {
     // Initial fetch
