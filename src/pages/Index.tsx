@@ -215,7 +215,7 @@ const Index = () => {
 
   // Show initial loading state
   if (isLoading && data.length === 0) {
-    return <LoadingState />;
+    return <LoadingState onRetry={refetch} />;
   }
 
   // Show error state if we have no data
