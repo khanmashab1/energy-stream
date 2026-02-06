@@ -5,11 +5,12 @@ import { cn } from '@/lib/utils';
 
 interface DashboardHeaderProps {
   lastUpdated: Date | null;
+  dataTimestamp: Date | null;
   isLoading: boolean;
   onRefresh: () => void;
 }
 
-export const DashboardHeader = ({ lastUpdated, isLoading, onRefresh }: DashboardHeaderProps) => {
+export const DashboardHeader = ({ lastUpdated, dataTimestamp, isLoading, onRefresh }: DashboardHeaderProps) => {
   return (
     <header className="flex flex-col gap-4 mb-6 sm:mb-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -32,15 +33,15 @@ export const DashboardHeader = ({ lastUpdated, isLoading, onRefresh }: Dashboard
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50">
               <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-power animate-pulse" />
               <span className="font-mono text-xs sm:text-sm text-muted-foreground">
-                {lastUpdated 
-                  ? `Updated: ${format(lastUpdated, 'h:mm:ss a')}`
+                {dataTimestamp 
+                  ? `Data: ${format(dataTimestamp, 'h:mm:ss a')}`
                   : 'Connecting...'
                 }
               </span>
             </div>
-            {lastUpdated && (
+            {dataTimestamp && (
               <span className="text-[10px] text-muted-foreground/70 px-2">
-                {format(lastUpdated, 'MMM d, yyyy')}
+                {format(dataTimestamp, 'MMM d, yyyy')}
               </span>
             )}
           </div>
