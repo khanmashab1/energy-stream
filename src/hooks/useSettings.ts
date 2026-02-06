@@ -18,7 +18,7 @@ const DEFAULT_SETTINGS: Settings = {
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
   dailyEnergyGoal: 10, // kWh
-  refreshInterval: 9, // 9 seconds for balanced updates
+  refreshInterval: 30, // 30 seconds to avoid Google Sheets rate limiting
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,
