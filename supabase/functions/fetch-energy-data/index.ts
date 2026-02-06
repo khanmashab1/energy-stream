@@ -44,6 +44,16 @@ serve(async (req) => {
     clearTimeout(timeoutId);
     
     if (!response.ok) {
+      // If rate limited, return cached data or throw
+      if (response.status === 429) {
+        if (cachedData) {
+          return new Response(
+            JSON.stringify({ data: cachedData, error: null, rateLimited: true }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        throw new Error('Rate limited by Google Sheets. Please wait a moment and try again.');
+      }
       throw new Error(`Failed to fetch from Google Sheets: ${response.status} ${response.statusText}`);
     }
     
