@@ -25,6 +25,8 @@ import { TimePeriodSelector, TimePeriod } from '@/components/TimePeriodSelector'
 import { ComparisonPanel } from '@/components/ComparisonPanel';
 import { PowerGauge } from '@/components/PowerGauge';
 import { ComparisonChart } from '@/components/ComparisonChart';
+import { PowerHeatmap } from '@/components/PowerHeatmap';
+import { UsageForecast } from '@/components/UsageForecast';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
@@ -362,9 +364,24 @@ const Index = () => {
           />
         </div>
 
+        {/* Usage Forecast */}
+        <div className="mb-6 sm:mb-8">
+          <UsageForecast
+            data={data}
+            electricityRate={settings.electricityRate}
+            dailyGoal={settings.dailyEnergyGoal}
+            isLoading={isLoading && data.length === 0}
+          />
+        </div>
+
         {/* Statistics Panel */}
         <div className="mb-6 sm:mb-8">
           <StatisticsPanel data={filteredData} isLoading={isLoading && data.length === 0} />
+        </div>
+
+        {/* Power Heatmap */}
+        <div className="mb-6 sm:mb-8">
+          <PowerHeatmap data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
         {/* Charts Grid with Period Data */}
@@ -441,10 +458,28 @@ const Index = () => {
         </div>
 
         {/* Footer */}
-        <footer className="mt-8 sm:mt-12 pt-6 border-t border-border/50 text-center">
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            ESP32 Smart Energy Meter • Auto-refresh every {settings.refreshInterval} seconds
-          </p>
+        <footer className="mt-8 sm:mt-12 pt-6 border-t border-border/50">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-power animate-pulse" />
+              <span className="text-xs sm:text-sm text-muted-foreground">
+                Live Data • Refreshing every {settings.refreshInterval}s
+              </span>
+            </div>
+            <div className="text-center sm:text-right">
+              <p className="text-xs sm:text-sm font-medium text-foreground">
+                ESP32 Smart Energy Meter
+              </p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground">
+                Real-time monitoring • {data.length} records loaded
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-border/30 text-center">
+            <p className="text-[10px] text-muted-foreground/70">
+              Powered by ESP32 & Google Sheets Integration • Built with Lovable
+            </p>
+          </div>
         </footer>
       </main>
     </div>
