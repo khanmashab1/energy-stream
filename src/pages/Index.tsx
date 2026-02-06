@@ -1,13 +1,12 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings, Shield } from 'lucide-react';
+import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { startOfDay, endOfDay, isValid } from 'date-fns';
 import { useEnergyData } from '@/hooks/useEnergyData';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/hooks/useSettings';
 import { useNotifications } from '@/hooks/useNotifications';
-import { useAdmin } from '@/hooks/useAdmin';
 import { MetricCard } from '@/components/MetricCard';
 import { EnergyChart } from '@/components/EnergyChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -30,7 +29,6 @@ const Index = () => {
   const { user, signOut } = useAuth();
   const { settings } = useSettings();
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
-  const { isAdmin } = useAdmin();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   
   // Tracking refs moved to notification effect section
@@ -215,12 +213,6 @@ const Index = () => {
               <Settings className="w-4 h-4" />
               <span className="sr-only">Settings</span>
             </Button>
-            {isAdmin && (
-              <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className="h-8 px-2 sm:px-3 gap-1">
-                <Shield className="w-4 h-4" />
-                <span className="hidden sm:inline">Admin</span>
-              </Button>
-            )}
             <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
               {user?.email}
             </span>

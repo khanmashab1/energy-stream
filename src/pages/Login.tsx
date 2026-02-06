@@ -13,6 +13,7 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -21,18 +22,36 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      if (isSignUp) {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+          },
+        });
 
-      if (error) throw error;
+        if (error) throw error;
 
-      toast({
-        title: 'Welcome back!',
-        description: 'Successfully logged in.',
-      });
-      navigate('/');
+        toast({
+          title: 'Account created!',
+          description: 'You can now sign in to your dashboard.',
+        });
+        setIsSignUp(false);
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error) throw error;
+
+        toast({
+          title: 'Welcome back!',
+          description: 'Successfully logged in.',
+        });
+        navigate('/');
+      }
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -118,10 +137,13 @@ const Login = () => {
           <Card className="login-card border-border/50 shadow-2xl shadow-background/50">
             <CardHeader className="space-y-1 pb-6">
               <CardTitle className="text-2xl font-bold tracking-tight">
-                Welcome back
+                {isSignUp ? 'Create account' : 'Welcome back'}
               </CardTitle>
               <CardDescription className="text-muted-foreground">
-                Enter your credentials to access your dashboard
+                {isSignUp 
+                  ? 'Enter your details to create your account' 
+                  : 'Enter your credentials to access your dashboard'
+                }
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -164,14 +186,26 @@ const Login = () => {
                   {isLoading ? (
                     <>
                       <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                      Signing in...
+                      {isSignUp ? 'Creating account...' : 'Signing in...'}
                     </>
                   ) : (
-                    'Sign In'
+                    isSignUp ? 'Create Account' : 'Sign In'
                   )}
                 </Button>
               </form>
 
+              <div className="mt-6 pt-6 border-t border-border/50 text-center">
+                <p className="text-sm text-muted-foreground">
+                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    className="text-primary hover:text-primary/80 font-medium transition-colors"
+                  >
+                    {isSignUp ? 'Sign in' : 'Sign up'}
+                  </button>
+                </p>
+              </div>
             </CardContent>
           </Card>
 
