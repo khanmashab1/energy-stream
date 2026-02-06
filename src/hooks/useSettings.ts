@@ -13,15 +13,17 @@ interface Settings {
   electricityRate: number; // cost per kWh
 }
 
-// Minimum 60 seconds to avoid Google Sheets rate limiting
-const MIN_REFRESH_INTERVAL = 60;
+// Minimum refresh interval (seconds)
+// Note: even if the UI polls frequently, the backend function is cached DB-first
+// so it won't hit Google Sheets on every poll.
+const MIN_REFRESH_INTERVAL = 9;
 
 const DEFAULT_SETTINGS: Settings = {
   powerThreshold: 1000,
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
   dailyEnergyGoal: 10, // kWh
-  refreshInterval: 60, // 60 seconds minimum to avoid rate limiting
+  refreshInterval: 9,
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,

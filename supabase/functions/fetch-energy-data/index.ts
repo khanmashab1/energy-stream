@@ -13,6 +13,9 @@ const MAX_ROWS = 200;
 // Only hit Google at most once per minute (per function instance)
 const CACHE_DURATION_SECONDS = 60;
 
+// Prevent multiple concurrent Google fetches within the same warm function instance
+let inFlightFetch: Promise<Reading[]> | null = null;
+
 type Reading = {
   timestamp: string;
   voltage: number;
@@ -64,10 +67,14 @@ async function readCacheMeta(supabase: ReturnType<typeof createClient>) {
 }
 
 async function fetchGoogleSheet(): Promise<Reading[]> {
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
+  // Use Google Visualization API query to reduce payload size
+  // (Assumes 5 columns: timestamp, voltage, current, power, energy)
+  const tq = encodeURIComponent(`select A,B,C,D,E order by A desc limit ${MAX_ROWS}`);
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0&tq=${tq}`;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  // Sheets can be slow; give it more time before failing
+  const timeoutId = setTimeout(() => controller.abort(), 45000);
 
   let response: Response;
   try {
@@ -162,7 +169,10 @@ serve(async (req) => {
   // Try Google fetch; on failure, serve stale DB cache if possible
   let fresh: Reading[];
   try {
-    fresh = await fetchGoogleSheet();
+    inFlightFetch ??= fetchGoogleSheet().finally(() => {
+      inFlightFetch = null;
+    });
+    fresh = await inFlightFetch;
   } catch (err) {
     if (readings && readings.length > 0) {
       return json({
