@@ -1,13 +1,20 @@
-import { Zap, Activity, Gauge, BatteryCharging } from 'lucide-react';
+import { Zap, Activity, Gauge, BatteryCharging, LogOut } from 'lucide-react';
 import { useEnergyData } from '@/hooks/useEnergyData';
+import { useAuth } from '@/hooks/useAuth';
 import { MetricCard } from '@/components/MetricCard';
 import { EnergyChart } from '@/components/EnergyChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
+import { StatisticsPanel } from '@/components/StatisticsPanel';
+import { PowerAlert } from '@/components/PowerAlert';
+import { Button } from '@/components/ui/button';
+
+const POWER_THRESHOLD = 100; // Watts - alert when power exceeds this
 
 const Index = () => {
   const { data, latestData, isLoading, error, lastUpdated, refetch } = useEnergyData();
+  const { user, signOut } = useAuth();
 
   // Show initial loading state
   if (isLoading && data.length === 0) {
@@ -22,11 +29,25 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
+        {/* User info and logout */}
+        <div className="flex justify-end mb-4">
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <Button variant="outline" size="sm" onClick={signOut}>
+              <LogOut className="w-4 h-4 mr-2" />
+              Logout
+            </Button>
+          </div>
+        </div>
+
         <DashboardHeader 
           lastUpdated={lastUpdated} 
           isLoading={isLoading} 
           onRefresh={refetch} 
         />
+
+        {/* Power Threshold Alert */}
+        <PowerAlert currentPower={latestData?.power ?? null} threshold={POWER_THRESHOLD} />
 
         {/* Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -62,6 +83,11 @@ const Index = () => {
             type="energy"
             isLoading={isLoading && !latestData}
           />
+        </div>
+
+        {/* Statistics Panel */}
+        <div className="mb-8">
+          <StatisticsPanel data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
         {/* Charts Grid */}
