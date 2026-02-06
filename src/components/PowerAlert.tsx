@@ -1,6 +1,5 @@
 import { AlertTriangle, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { cn } from '@/lib/utils';
 
 interface PowerAlertProps {
   currentPower: number | null;
@@ -28,25 +27,21 @@ export const PowerAlert = ({ currentPower, threshold = 100 }: PowerAlertProps) =
 
   return (
     <div 
-      className={cn(
-        "relative overflow-hidden rounded-lg border p-4 mb-4",
-        "bg-destructive/10 border-destructive/50 text-destructive",
-        "animate-pulse"
-      )}
+      className="relative overflow-hidden rounded-xl sm:rounded-2xl border p-3 sm:p-4 mb-4 sm:mb-6 bg-destructive/10 border-destructive/50 text-destructive animate-pulse"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex-shrink-0">
-          <AlertTriangle className="w-5 h-5" />
+      <div className="flex items-start gap-2 sm:gap-3">
+        <div className="flex-shrink-0 p-1.5 sm:p-2 rounded-lg bg-destructive/20">
+          <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <h4 className="font-semibold text-sm">High Power Alert!</h4>
-          <p className="text-sm opacity-90 mt-1">
-            Current power consumption ({currentPower?.toFixed(1)}W) exceeds the threshold of {threshold}W
+          <p className="text-xs sm:text-sm opacity-90 mt-0.5 sm:mt-1">
+            Power consumption ({currentPower?.toFixed(1)}W) exceeds {threshold}W threshold
           </p>
         </div>
         <button
           onClick={() => setDismissed(true)}
-          className="flex-shrink-0 p-1 hover:bg-destructive/20 rounded transition-colors"
+          className="flex-shrink-0 p-1.5 hover:bg-destructive/20 rounded-lg transition-colors"
           aria-label="Dismiss alert"
         >
           <X className="w-4 h-4" />
@@ -54,9 +49,9 @@ export const PowerAlert = ({ currentPower, threshold = 100 }: PowerAlertProps) =
       </div>
       
       {/* Animated warning bar */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-destructive/30">
+      <div className="absolute bottom-0 left-0 right-0 h-0.5 sm:h-1 bg-destructive/20">
         <div 
-          className="h-full bg-destructive animate-[pulse_1s_ease-in-out_infinite]"
+          className="h-full bg-destructive transition-all duration-300"
           style={{ width: `${Math.min((currentPower! / threshold) * 100, 100)}%` }}
         />
       </div>

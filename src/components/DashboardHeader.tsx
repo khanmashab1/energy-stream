@@ -11,42 +11,44 @@ interface DashboardHeaderProps {
 
 export const DashboardHeader = ({ lastUpdated, isLoading, onRefresh }: DashboardHeaderProps) => {
   return (
-    <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-      <div className="flex items-center gap-3">
-        <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
-          <Activity className="w-8 h-8 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            Energy Monitor
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            Real-time electrical parameter tracking
-          </p>
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <div className="w-2 h-2 rounded-full bg-power animate-pulse" />
-          <span className="font-mono">
-            {lastUpdated 
-              ? `Updated ${format(lastUpdated, 'HH:mm:ss')}`
-              : 'Connecting...'
-            }
-          </span>
+    <header className="flex flex-col gap-4 mb-6 sm:mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-primary/10 border border-primary/20">
+            <Activity className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground tracking-tight">
+              Energy Monitor
+            </h1>
+            <p className="text-muted-foreground text-xs sm:text-sm hidden sm:block">
+              Real-time electrical parameter tracking
+            </p>
+          </div>
         </div>
         
-        <Button 
-          variant="outline" 
-          size="sm"
-          onClick={onRefresh}
-          disabled={isLoading}
-          className="border-border hover:bg-secondary hover:border-primary/50 transition-colors"
-        >
-          <RefreshCw className={cn('w-4 h-4 mr-2', isLoading && 'animate-spin')} />
-          Refresh
-        </Button>
+        <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/50 border border-border/50">
+            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-power animate-pulse" />
+            <span className="font-mono text-xs sm:text-sm text-muted-foreground">
+              {lastUpdated 
+                ? format(lastUpdated, 'HH:mm:ss')
+                : 'Connecting...'
+              }
+            </span>
+          </div>
+          
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={onRefresh}
+            disabled={isLoading}
+            className="h-8 sm:h-9 px-3 sm:px-4 border-border/50 hover:bg-secondary hover:border-primary/30 transition-all"
+          >
+            <RefreshCw className={cn('w-3.5 h-3.5 sm:w-4 sm:h-4', isLoading && 'animate-spin')} />
+            <span className="ml-2 hidden sm:inline">Refresh</span>
+          </Button>
+        </div>
       </div>
     </header>
   );

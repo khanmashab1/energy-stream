@@ -51,27 +51,27 @@ export const MetricCard = ({ title, value, unit, icon, type, isLoading }: Metric
 
   return (
     <div className={cn('metric-card fade-in', `metric-card-${type}`)}>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <span className={cn('p-2 rounded-lg bg-secondary', iconColor)}>
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className={cn('p-2 sm:p-2.5 rounded-xl bg-secondary/80', iconColor)}>
             {icon}
           </span>
-          <span className="text-muted-foreground text-sm font-medium uppercase tracking-wider">
+          <span className="text-muted-foreground text-xs sm:text-sm font-medium uppercase tracking-wider">
             {title}
           </span>
         </div>
         <div className={cn('pulse-dot', dotColor)} />
       </div>
       
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-baseline gap-1.5 sm:gap-2">
         {isLoading ? (
-          <div className="h-12 w-24 bg-secondary animate-pulse rounded" />
+          <div className="h-10 sm:h-12 w-20 sm:w-24 bg-secondary/50 animate-pulse rounded-lg" />
         ) : (
           <>
-            <span className={cn('text-4xl font-bold font-mono tracking-tight', glowClass)}>
+            <span className={cn('text-3xl sm:text-4xl font-bold font-mono tracking-tight', glowClass)}>
               {formatValue(value, type)}
             </span>
-            <span className="text-xl text-muted-foreground font-medium">
+            <span className="text-base sm:text-xl text-muted-foreground font-medium">
               {unit}
             </span>
           </>

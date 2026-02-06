@@ -86,54 +86,55 @@ export const EnergyChart = ({
 
   if (isLoading) {
     return (
-      <div className="chart-container h-[280px]">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-          <span className="text-sm text-muted-foreground">{unit}</span>
+      <div className="chart-container h-[220px] sm:h-[280px]">
+        <div className="flex items-center justify-between mb-3 sm:mb-4">
+          <h3 className="text-sm sm:text-lg font-semibold text-foreground">{title}</h3>
+          <span className="text-xs sm:text-sm text-muted-foreground font-mono">{unit}</span>
         </div>
-        <div className="h-[220px] flex items-center justify-center">
-          <div className="text-muted-foreground">Loading...</div>
+        <div className="h-[160px] sm:h-[220px] flex items-center justify-center">
+          <div className="text-muted-foreground text-sm">Loading...</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="chart-container h-[280px] fade-in">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-        <span className="text-sm text-muted-foreground font-mono">{unit}</span>
+    <div className="chart-container h-[220px] sm:h-[280px] fade-in">
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <h3 className="text-sm sm:text-lg font-semibold text-foreground">{title}</h3>
+        <span className="text-xs sm:text-sm text-muted-foreground font-mono">{unit}</span>
       </div>
       
-      <ResponsiveContainer width="100%" height={220}>
-        <AreaChart data={chartData} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
+      <ResponsiveContainer width="100%" height="85%">
+        <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -15, bottom: 5 }}>
           <defs>
             <linearGradient id={`gradient-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.3} />
-              <stop offset="100%" stopColor={color} stopOpacity={0.05} />
+              <stop offset="0%" stopColor={color} stopOpacity={0.25} />
+              <stop offset="100%" stopColor={color} stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid 
             strokeDasharray="3 3" 
             stroke="hsl(var(--border))" 
             vertical={false}
+            opacity={0.5}
           />
           <XAxis
             dataKey="time"
             stroke="hsl(var(--muted-foreground))"
-            tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
             tickLine={false}
             axisLine={false}
             interval="preserveStartEnd"
-            minTickGap={50}
+            minTickGap={40}
           />
           <YAxis
             domain={[minY, maxY]}
             stroke="hsl(var(--muted-foreground))"
-            tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
             tickLine={false}
             axisLine={false}
-            width={50}
+            width={45}
             tickFormatter={(value) => value.toFixed(1)}
           />
           <Tooltip 

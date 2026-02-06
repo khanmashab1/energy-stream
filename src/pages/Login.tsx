@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Zap, Loader2 } from 'lucide-react';
+import { Zap, Loader2, Activity, Gauge, BatteryCharging } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const Login = () => {
@@ -34,8 +34,9 @@ const Login = () => {
 
         toast({
           title: 'Account created!',
-          description: 'Please check your email to verify your account.',
+          description: 'You can now sign in to your dashboard.',
         });
+        setIsSignUp(false);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -62,69 +63,152 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-card/50 backdrop-blur border-border/50">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="p-3 rounded-full bg-primary/10 border border-primary/20">
+    <div className="min-h-screen bg-background flex flex-col lg:flex-row">
+      {/* Left side - Branding */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-background to-background" />
+        <div className="absolute inset-0">
+          {/* Decorative grid */}
+          <div className="absolute inset-0 opacity-[0.02]" 
+            style={{
+              backgroundImage: `linear-gradient(hsl(var(--primary)) 1px, transparent 1px),
+                               linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)`,
+              backgroundSize: '50px 50px'
+            }}
+          />
+        </div>
+        
+        <div className="relative z-10 flex flex-col justify-center p-12 xl:p-16">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20">
               <Zap className="w-8 h-8 text-primary" />
             </div>
+            <span className="text-2xl font-bold tracking-tight">EnergyMonitor</span>
           </div>
-          <CardTitle className="text-2xl">Energy Monitor</CardTitle>
-          <CardDescription>
-            {isSignUp ? 'Create an account to access the dashboard' : 'Sign in to access your dashboard'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="bg-background/50"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                className="bg-background/50"
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {isSignUp ? 'Creating account...' : 'Signing in...'}
-                </>
-              ) : (
-                isSignUp ? 'Create Account' : 'Sign In'
-              )}
-            </Button>
-          </form>
+          
+          <h1 className="text-4xl xl:text-5xl font-bold leading-tight mb-6">
+            Smart Energy
+            <br />
+            <span className="text-primary">Monitoring System</span>
+          </h1>
+          
+          <p className="text-muted-foreground text-lg mb-12 max-w-md">
+            Real-time tracking and visualization of electrical parameters from your ESP32 smart meter.
+          </p>
+          
+          {/* Feature highlights */}
+          <div className="space-y-4">
+            {[
+              { icon: Activity, label: 'Real-time Updates', desc: 'Data refreshes every 5 seconds' },
+              { icon: Gauge, label: 'Multi-parameter Tracking', desc: 'Voltage, Current, Power & Energy' },
+              { icon: BatteryCharging, label: 'Historical Analysis', desc: 'View trends over time' },
+            ].map((feature) => (
+              <div key={feature.label} className="flex items-start gap-4">
+                <div className="p-2 rounded-lg bg-secondary">
+                  <feature.icon className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium text-foreground">{feature.label}</p>
+                  <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
 
-          <div className="mt-4 text-center text-sm">
-            <button
-              type="button"
-              onClick={() => setIsSignUp(!isSignUp)}
-              className="text-primary hover:underline"
-            >
-              {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
-            </button>
+      {/* Right side - Login Form */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-8 lg:p-12">
+        <div className="w-full max-w-md">
+          {/* Mobile logo */}
+          <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
+            <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20">
+              <Zap className="w-7 h-7 text-primary" />
+            </div>
+            <span className="text-xl font-bold tracking-tight">EnergyMonitor</span>
           </div>
-        </CardContent>
-      </Card>
+
+          <Card className="login-card border-border/50 shadow-2xl shadow-background/50">
+            <CardHeader className="space-y-1 pb-6">
+              <CardTitle className="text-2xl font-bold tracking-tight">
+                {isSignUp ? 'Create account' : 'Welcome back'}
+              </CardTitle>
+              <CardDescription className="text-muted-foreground">
+                {isSignUp 
+                  ? 'Enter your details to create your account' 
+                  : 'Enter your credentials to access your dashboard'
+                }
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-sm font-medium">
+                    Email address
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 transition-colors"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password" className="text-sm font-medium">
+                    Password
+                  </Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 transition-colors"
+                  />
+                </div>
+                
+                <Button 
+                  type="submit" 
+                  className="w-full h-12 btn-primary font-semibold text-base" 
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      {isSignUp ? 'Creating account...' : 'Signing in...'}
+                    </>
+                  ) : (
+                    isSignUp ? 'Create Account' : 'Sign In'
+                  )}
+                </Button>
+              </form>
+
+              <div className="mt-6 pt-6 border-t border-border/50 text-center">
+                <p className="text-sm text-muted-foreground">
+                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(!isSignUp)}
+                    className="text-primary hover:text-primary/80 font-medium transition-colors"
+                  >
+                    {isSignUp ? 'Sign in' : 'Sign up'}
+                  </button>
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Footer */}
+          <p className="text-center text-xs text-muted-foreground mt-8">
+            ESP32 Smart Energy Meter Dashboard
+          </p>
+        </div>
+      </div>
     </div>
   );
 };
