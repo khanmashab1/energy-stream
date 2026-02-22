@@ -8,6 +8,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/hooks/useSettings';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAdmin } from '@/hooks/useAdmin';
+import { useDataSource } from '@/hooks/useDataSource';
+import { useDevices } from '@/hooks/useDevices';
 import { MetricCard } from '@/components/MetricCard';
 import { EnergyChart } from '@/components/EnergyChart';
 import { DashboardHeader } from '@/components/DashboardHeader';
@@ -20,13 +22,16 @@ import { ExportButton } from '@/components/ExportButton';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
+import { DataSourceSelector } from '@/components/DataSourceSelector';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { data, latestData, previousData, isLoading, error, lastUpdated, refetch } = useEnergyData();
+  const { dataSource, setDataSource } = useDataSource();
+  const { devices } = useDevices();
+  const { data, latestData, previousData, isLoading, error, lastUpdated, refetch } = useEnergyData(dataSource);
   const { user, signOut } = useAuth();
   const { settings } = useSettings();
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
@@ -248,10 +253,17 @@ const Index = () => {
 
         {/* Filters and Export Row */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <DateRangePicker 
-            dateRange={dateRange} 
-            onDateRangeChange={setDateRange} 
-          />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <DataSourceSelector
+              dataSource={dataSource}
+              onDataSourceChange={setDataSource}
+              devices={devices}
+            />
+            <DateRangePicker 
+              dateRange={dateRange} 
+              onDateRangeChange={setDateRange} 
+            />
+          </div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">
               {filteredData.length} of {data.length} records
