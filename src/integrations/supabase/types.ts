@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      devices: {
+        Row: {
+          connection_type: string
+          created_at: string
+          device_key: string
+          id: string
+          last_seen_at: string | null
+          name: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          connection_type?: string
+          created_at?: string
+          device_key?: string
+          id?: string
+          last_seen_at?: string | null
+          name?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          connection_type?: string
+          created_at?: string
+          device_key?: string
+          id?: string
+          last_seen_at?: string | null
+          name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       energy_cache_meta: {
         Row: {
           id: string
@@ -36,6 +69,7 @@ export type Database = {
         Row: {
           created_at: string
           current: number
+          device_id: string | null
           energy: number
           id: string
           power: number
@@ -45,6 +79,7 @@ export type Database = {
         Insert: {
           created_at?: string
           current: number
+          device_id?: string | null
           energy: number
           id?: string
           power: number
@@ -54,13 +89,22 @@ export type Database = {
         Update: {
           created_at?: string
           current?: number
+          device_id?: string | null
           energy?: number
           id?: string
           power?: number
           timestamp?: string
           voltage?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "energy_readings_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
