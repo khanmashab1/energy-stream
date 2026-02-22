@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings, Shield } from 'lucide-react';
+import { Zap, Activity, Gauge, BatteryCharging, LogOut, Settings, Shield, Cpu } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { startOfDay, endOfDay, isValid } from 'date-fns';
 import { useEnergyData } from '@/hooks/useEnergyData';
@@ -221,6 +221,10 @@ const Index = () => {
                 <span className="hidden sm:inline">Admin</span>
               </Button>
             )}
+            <Button variant="ghost" size="sm" onClick={() => navigate('/devices')} className="h-8 px-2 sm:px-3 gap-1">
+              <Cpu className="w-4 h-4" />
+              <span className="hidden sm:inline">Devices</span>
+            </Button>
             <span className="text-xs sm:text-sm text-muted-foreground truncate max-w-[150px] sm:max-w-none">
               {user?.email}
             </span>
