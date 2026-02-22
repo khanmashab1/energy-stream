@@ -33,6 +33,12 @@ const Devices = () => {
     if (device) {
       setNewDeviceName('');
       setDialogOpen(false);
+      // Auto-connect serial devices immediately after adding
+      if (newDeviceType === 'serial') {
+        setTimeout(() => connectSerial(device), 500);
+      } else {
+        toast.success('Device added! Copy the Arduino code and flash it to your ESP32.');
+      }
     }
   };
 
