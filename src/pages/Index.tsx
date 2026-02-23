@@ -195,7 +195,8 @@ const Index = () => {
   }), [data]);
 
   // Generate forecast for chart trend lines (1 hour default for charts)
-  const chartForecast = useMemo(() => generateForecast(filteredData, 1), [filteredData]);
+  const chartForecastResult = useMemo(() => generateForecast(filteredData, 1), [filteredData]);
+  const chartForecast = chartForecastResult.points;
 
   // Show initial loading state
   if (isLoading && data.length === 0) {
