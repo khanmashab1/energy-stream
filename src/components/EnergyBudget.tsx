@@ -4,7 +4,8 @@ import {
   Clock, DollarSign, ArrowRight, Calendar, Settings2, 
   ChevronDown, ChevronUp, Wallet, BarChart3, Target
 } from 'lucide-react';
-import { startOfDay, endOfDay, startOfMonth, endOfMonth, subMonths, format, differenceInHours } from 'date-fns';
+import { startOfDay, endOfDay, startOfMonth, endOfMonth, subMonths, format, differenceInHours, eachDayOfInterval, isSameDay } from 'date-fns';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -86,6 +87,67 @@ function calcPeriodStats(periodData: EnergyDataPoint[]): PeriodStats {
   };
 }
 
+interface DailyBar {
+  date: string;
+  dayLabel: string;
+  kwh: number;
+  isToday: boolean;
+}
+
+function getDailyBreakdown(data: EnergyDataPoint[], period: ViewPeriod): DailyBar[] {
+  const now = new Date();
+  let start: Date, end: Date;
+
+  if (period === 'this_month') {
+    start = startOfMonth(now);
+    end = now; // only up to today
+  } else if (period === 'last_month') {
+    const lm = subMonths(now, 1);
+    start = startOfMonth(lm);
+    end = endOfMonth(lm);
+  } else {
+    // "all" — find range from data
+    if (data.length === 0) return [];
+    const sorted = [...data].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    start = startOfDay(sorted[0].timestamp);
+    end = startOfDay(sorted[sorted.length - 1].timestamp);
+  }
+
+  const days = eachDayOfInterval({ start, end });
+  const today = new Date();
+
+  return days.map(day => {
+    const dayStart = startOfDay(day).getTime();
+    const dayEnd = endOfDay(day).getTime();
+    const dayData = data.filter(d => {
+      const t = d.timestamp.getTime();
+      return t >= dayStart && t <= dayEnd;
+    });
+
+    let kwh = 0;
+    if (dayData.length >= 2) {
+      const energies = dayData.map(d => d.energy);
+      const diff = Math.max(...energies) - Math.min(...energies);
+      if (diff > 0.001) {
+        kwh = diff;
+      } else {
+        // Estimate from avg power
+        const powers = dayData.map(d => d.power);
+        const avgP = powers.reduce((a, b) => a + b, 0) / powers.length;
+        const hours = (dayData[dayData.length - 1].timestamp.getTime() - dayData[0].timestamp.getTime()) / 3600000;
+        kwh = (avgP * Math.max(0.01, hours)) / 1000;
+      }
+    }
+
+    return {
+      date: format(day, 'yyyy-MM-dd'),
+      dayLabel: format(day, 'd'),
+      kwh: Math.max(0, kwh),
+      isToday: isSameDay(day, today),
+    };
+  });
+}
+
 function getPeriodLabel(period: ViewPeriod): string {
   const now = new Date();
   if (period === 'this_month') return format(now, 'MMMM yyyy');
@@ -119,6 +181,13 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
   const thisMonthStats = useMemo(() => calcPeriodStats(thisMonthData), [thisMonthData]);
   const lastMonthData = useMemo(() => getDataForPeriod(data, 'last_month'), [data]);
   const lastMonthStats = useMemo(() => calcPeriodStats(lastMonthData), [lastMonthData]);
+
+  // Daily breakdown for bar chart
+  const dailyBreakdown = useMemo(() => getDailyBreakdown(data, period), [data, period]);
+  const avgDailyKwh = useMemo(() => {
+    const withData = dailyBreakdown.filter(d => d.kwh > 0);
+    return withData.length > 0 ? withData.reduce((s, d) => s + d.kwh, 0) / withData.length : 0;
+  }, [dailyBreakdown]);
 
   // Budget
   const budgetKwh = getPeriodBudgetKwh(settings.dailyBudgetWh, period);
@@ -399,6 +468,74 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
             </div>
           </div>
         </div>
+
+        {/* Daily kWh Bar Chart */}
+        {dailyBreakdown.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold flex items-center gap-1.5">
+                <BarChart3 className="w-3.5 h-3.5 text-primary" />
+                Daily Consumption — {getPeriodLabel(period)}
+              </p>
+              {avgDailyKwh > 0 && (
+                <p className="text-[10px] text-muted-foreground">
+                  Avg: {avgDailyKwh.toFixed(2)} kWh/day
+                </p>
+              )}
+            </div>
+            <div className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={dailyBreakdown} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/30" vertical={false} />
+                  <XAxis
+                    dataKey="dayLabel"
+                    tick={{ fontSize: 10 }}
+                    className="fill-muted-foreground"
+                    tickLine={false}
+                    axisLine={false}
+                    interval={dailyBreakdown.length > 15 ? 1 : 0}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10 }}
+                    className="fill-muted-foreground"
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v: number) => v.toFixed(1)}
+                  />
+                  <Tooltip
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.[0]) return null;
+                      const d = payload[0].payload as DailyBar;
+                      return (
+                        <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
+                          <p className="font-semibold">{d.date}</p>
+                          <p className="text-muted-foreground">{d.kwh.toFixed(3)} kWh</p>
+                          <p className="text-muted-foreground">{symbol} {(d.kwh * rate).toFixed(2)}</p>
+                        </div>
+                      );
+                    }}
+                  />
+                  {avgDailyKwh > 0 && (
+                    <ReferenceLine
+                      y={avgDailyKwh}
+                      strokeDasharray="4 4"
+                      className="stroke-primary"
+                      strokeWidth={1}
+                    />
+                  )}
+                  <Bar dataKey="kwh" radius={[3, 3, 0, 0]} maxBarSize={24}>
+                    {dailyBreakdown.map((entry, index) => (
+                      <Cell
+                        key={index}
+                        className={entry.isToday ? 'fill-primary' : 'fill-primary/40'}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
 
         {/* Comparison Banner */}
         {lastMonthStats.readings > 0 && stats.readings > 0 && period === 'this_month' && (
