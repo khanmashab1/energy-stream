@@ -111,7 +111,7 @@ export const StatisticsPanel = ({ data, isLoading }: StatisticsPanelProps) => {
         <StatRow label="Voltage" stats={voltageStats} unit="V" colorClass="bg-voltage" />
         <StatRow label="Current" stats={currentStats} unit="A" colorClass="bg-current" />
         <StatRow label="Power" stats={powerStats} unit="W" colorClass="bg-power" />
-        <StatRow label="Energy" stats={energyStats} unit="kWh" colorClass="bg-energy" />
+        <StatRow label="Energy" stats={energyStats} unit="Units" colorClass="bg-energy" />
       </CardContent>
     </Card>
   );

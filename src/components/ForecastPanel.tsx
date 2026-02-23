@@ -105,8 +105,8 @@ export const ForecastPanel = ({ data, latestVoltage, electricityRate, currencySy
             <div>
               <p className="text-sm font-semibold text-destructive">⚠ Consumption Exceeding Estimated Usage</p>
               <p className="text-xs text-muted-foreground">
-                You've used {forecast.todayActualKwh.toFixed(3)} kWh so far — that's {forecast.percentageDiff.toFixed(0)}% above
-                the expected {forecast.todayExpectedAtThisTime.toFixed(3)} kWh at this time of day
+                You've used {forecast.todayActualKwh.toFixed(3)} Units so far — that's {forecast.percentageDiff.toFixed(0)}% above
+                the expected {forecast.todayExpectedAtThisTime.toFixed(3)} Units at this time of day
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export const ForecastPanel = ({ data, latestVoltage, electricityRate, currencySy
             </div>
             <p className="text-2xl font-bold tabular-nums">
               {forecast.predictedKwh.toFixed(3)}
-              <span className="text-sm font-normal text-muted-foreground ml-1">kWh</span>
+              <span className="text-sm font-normal text-muted-foreground ml-1">Units</span>
             </p>
             <p className="text-xs text-muted-foreground">
               ≈ {currencySymbol} {forecast.predictedCost.toFixed(1)}/day
@@ -165,7 +165,7 @@ export const ForecastPanel = ({ data, latestVoltage, electricityRate, currencySy
             </div>
             <p className="text-2xl font-bold tabular-nums">
               {forecast.todayActualKwh.toFixed(3)}
-              <span className="text-sm font-normal text-muted-foreground ml-1">kWh</span>
+              <span className="text-sm font-normal text-muted-foreground ml-1">Units</span>
             </p>
             <p className="text-xs text-muted-foreground">
               ≈ {currencySymbol} {forecast.todayCost.toFixed(1)} so far
@@ -212,7 +212,7 @@ export const ForecastPanel = ({ data, latestVoltage, electricityRate, currencySy
               Day Progress ({elapsedHours.toFixed(1)}h / 24h)
             </span>
             <span className="text-muted-foreground">
-              Expected at this time: {forecast.todayExpectedAtThisTime.toFixed(3)} kWh
+              Expected at this time: {forecast.todayExpectedAtThisTime.toFixed(3)} Units
             </span>
           </div>
           <div className="relative">
@@ -258,7 +258,7 @@ export const ForecastPanel = ({ data, latestVoltage, electricityRate, currencySy
                   <p className="font-bold text-xs tabular-nums mt-0.5">
                     {day.readingCount > 0 ? day.totalKwh.toFixed(2) : '—'}
                   </p>
-                  <p className="text-muted-foreground">kWh</p>
+                  <p className="text-muted-foreground">Units</p>
                 </div>
               ))}
             </div>
@@ -283,7 +283,7 @@ export const ForecastPanel = ({ data, latestVoltage, electricityRate, currencySy
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
                 <div className="flex flex-col items-center text-center p-3 rounded-lg bg-muted/30">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mb-2 text-sm font-bold text-primary">1</div>
-                  <p className="text-xs font-semibold mb-1">Calculate Daily kWh</p>
+                  <p className="text-xs font-semibold mb-1">Calculate Daily Units</p>
                   <p className="text-[10px] text-muted-foreground">
                     Units = Energy at end of day − Energy at start of day (after cleaning invalid readings)
                   </p>

@@ -259,7 +259,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Rate per kWh</Label>
+              <Label className="text-xs">Rate per Unit</Label>
               <Input
                 type="number"
                 value={settings.electricityRate}
@@ -303,7 +303,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
             <div>
               <p className="text-sm font-semibold text-destructive">Over Budget!</p>
               <p className="text-xs text-muted-foreground">
-                You've used {stats.totalKwh.toFixed(2)} kWh — that's {(stats.totalKwh - budgetKwh).toFixed(2)} kWh over your {budgetKwh.toFixed(1)} kWh budget for {getPeriodLabel(period)}
+                You've used {stats.totalKwh.toFixed(2)} Units — that's {(stats.totalKwh - budgetKwh).toFixed(2)} Units over your {budgetKwh.toFixed(1)} Units budget for {getPeriodLabel(period)}
               </p>
             </div>
           </div>
@@ -314,7 +314,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
             <div>
               <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Within Budget ✓</p>
               <p className="text-xs text-muted-foreground">
-                You have {(budgetKwh - stats.totalKwh).toFixed(2)} kWh remaining for {getPeriodLabel(period)}
+                You have {(budgetKwh - stats.totalKwh).toFixed(2)} Units remaining for {getPeriodLabel(period)}
               </p>
             </div>
           </div>
@@ -332,13 +332,13 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
                 'font-mono font-semibold',
                 isOverBudget ? 'text-destructive' : 'text-foreground'
               )}>
-                {stats.totalKwh.toFixed(2)} / {budgetKwh.toFixed(1)} kWh
+                {stats.totalKwh.toFixed(2)} / {budgetKwh.toFixed(1)} Units
               </span>
             </div>
             <Progress value={budgetUsedPercent} className="h-3" />
             <div className="flex justify-between text-[10px] text-muted-foreground">
-              <span>0 kWh</span>
-              <span>{budgetKwh.toFixed(1)} kWh</span>
+              <span>0 Units</span>
+              <span>{budgetKwh.toFixed(1)} Units</span>
             </div>
           </div>
         )}
@@ -359,7 +359,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
             <div className="space-y-2">
               <div className="flex justify-between items-baseline">
                 <span className="text-xs text-muted-foreground">Total Used</span>
-                <span className="font-bold text-lg tabular-nums">{stats.totalKwh.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">kWh</span></span>
+                <span className="font-bold text-lg tabular-nums">{stats.totalKwh.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">Units</span></span>
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="text-xs text-muted-foreground">Peak Power</span>
@@ -396,7 +396,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               <div className="space-y-2">
                 <div className="flex justify-between items-baseline">
                   <span className="text-xs text-muted-foreground">Total Used</span>
-                  <span className="font-bold text-lg tabular-nums">{lastMonthStats.totalKwh.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">kWh</span></span>
+                  <span className="font-bold text-lg tabular-nums">{lastMonthStats.totalKwh.toFixed(2)} <span className="text-xs font-normal text-muted-foreground">Units</span></span>
                 </div>
                 <div className="flex justify-between items-baseline">
                   <span className="text-xs text-muted-foreground">Peak Power</span>
@@ -422,7 +422,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               </div>
               <div>
                 <p className="text-sm font-semibold">Monthly Cost</p>
-                <p className="text-[10px] text-muted-foreground">{symbol} {rate}/kWh</p>
+                <p className="text-[10px] text-muted-foreground">{symbol} {rate}/Unit</p>
               </div>
             </div>
             <div className="space-y-2">
@@ -479,7 +479,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               </p>
               {avgDailyKwh > 0 && (
                 <p className="text-[10px] text-muted-foreground">
-                  Avg: {avgDailyKwh.toFixed(2)} kWh/day
+                  Avg: {avgDailyKwh.toFixed(2)} Units/day
                 </p>
               )}
             </div>
@@ -509,7 +509,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
                       return (
                         <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
                           <p className="font-semibold">{d.date}</p>
-                          <p className="text-muted-foreground">{d.kwh.toFixed(3)} kWh</p>
+                          <p className="text-muted-foreground">{d.kwh.toFixed(3)} Units</p>
                           <p className="text-muted-foreground">{symbol} {(d.kwh * rate).toFixed(2)}</p>
                         </div>
                       );
@@ -560,7 +560,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
                 }
               </p>
               <p className="text-xs text-muted-foreground">
-                This month: {stats.totalKwh.toFixed(2)} kWh vs Last month: {lastMonthStats.totalKwh.toFixed(2)} kWh
+                This month: {stats.totalKwh.toFixed(2)} Units vs Last month: {lastMonthStats.totalKwh.toFixed(2)} Units
               </p>
             </div>
           </div>
