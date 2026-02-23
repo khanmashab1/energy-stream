@@ -28,8 +28,8 @@ const DEFAULT_SETTINGS: Settings = {
   voltageAlerts: true,
   energyMilestones: true,
   dailyBudgetWh: 1000,
-  electricityRate: 8,        // ₹8 per kWh default (Pakistan avg)
-  currencySymbol: '₹',
+  electricityRate: 35,       // PKR 35 per kWh (Pakistan average)
+  currencySymbol: 'PKR',
   budgetAlerts: true,
 };
 
