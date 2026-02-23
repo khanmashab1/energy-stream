@@ -4,7 +4,7 @@ import { EnergyDataPoint } from '@/hooks/useEnergyData';
 // PHYSICAL CONSTRAINTS for electrical systems
 // ============================================================
 const CONSTRAINTS = {
-  voltage: { min: 180, max: 260 },
+  voltage: { min: 210, max: 240 },  // Pakistan standard: 220-230V nominal
   current: { min: 0, max: Infinity },
   power: { min: 0, max: Infinity },
   energy: { min: 0, max: Infinity }, // must also be monotonic
