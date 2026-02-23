@@ -115,6 +115,8 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
   const periodData = useMemo(() => getDataForPeriod(data, period), [data, period]);
   const stats = useMemo(() => calcPeriodStats(periodData), [periodData]);
 
+  const thisMonthData = useMemo(() => getDataForPeriod(data, 'this_month'), [data]);
+  const thisMonthStats = useMemo(() => calcPeriodStats(thisMonthData), [thisMonthData]);
   const lastMonthData = useMemo(() => getDataForPeriod(data, 'last_month'), [data]);
   const lastMonthStats = useMemo(() => calcPeriodStats(lastMonthData), [lastMonthData]);
 
@@ -123,10 +125,10 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
   const budgetUsedPercent = budgetKwh > 0 ? Math.min(100, (stats.totalKwh / budgetKwh) * 100) : 0;
   const isOverBudget = budgetKwh > 0 && stats.totalKwh > budgetKwh;
 
-  // Cost
+  // Cost — always monthly based
   const rate = settings.electricityRate;
   const symbol = settings.currencySymbol;
-  const periodCost = stats.totalKwh * rate;
+  const thisMonthCost = thisMonthStats.totalKwh * rate;
   const lastMonthCost = lastMonthStats.totalKwh * rate;
 
   // Comparison vs last month
@@ -343,39 +345,53 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
             )}
           </div>
 
-          {/* Cost */}
+          {/* Cost — always monthly based */}
           <div className="p-4 rounded-xl border border-border/50 bg-card space-y-3 sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-lg bg-emerald-500/10">
                 <Wallet className="w-4 h-4 text-emerald-500" />
               </div>
               <div>
-                <p className="text-sm font-semibold">Cost Estimate</p>
+                <p className="text-sm font-semibold">Monthly Cost</p>
                 <p className="text-[10px] text-muted-foreground">{symbol} {rate}/kWh</p>
               </div>
             </div>
             <div className="space-y-2">
+              {/* This month so far */}
               <div className="flex justify-between items-baseline">
-                <span className="text-xs text-muted-foreground">{period === 'all' ? 'Total' : getPeriodLabel(period)}</span>
-                <span className="font-bold text-lg tabular-nums text-emerald-600 dark:text-emerald-400">{symbol} {periodCost.toFixed(2)}</span>
+                <span className="text-xs text-muted-foreground">This month so far</span>
+                <span className="font-bold text-lg tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {symbol} {thisMonthCost.toFixed(2)}
+                </span>
               </div>
-              {lastMonthStats.readings > 0 && period !== 'last_month' && (
+              {/* Projected full month */}
+              {thisMonthStats.totalKwh > 0 && (
                 <div className="flex justify-between items-baseline">
-                  <span className="text-xs text-muted-foreground">Last month</span>
+                  <span className="text-xs text-muted-foreground">Projected full month</span>
+                  <span className="font-semibold text-sm tabular-nums">
+                    {symbol} {(() => {
+                      const now = new Date();
+                      const dayOfMonth = now.getDate();
+                      const daysInMonth = endOfMonth(now).getDate();
+                      return ((thisMonthCost / dayOfMonth) * daysInMonth).toFixed(0);
+                    })()}
+                  </span>
+                </div>
+              )}
+              {/* Last month */}
+              {lastMonthStats.readings > 0 && (
+                <div className="flex justify-between items-baseline">
+                  <span className="text-xs text-muted-foreground">Last month total</span>
                   <span className="font-semibold text-sm tabular-nums">{symbol} {lastMonthCost.toFixed(2)}</span>
                 </div>
               )}
-              {period === 'this_month' && stats.readings > 0 && (
+              {/* Avg monthly (when we have last month data) */}
+              {lastMonthStats.readings > 0 && (
                 <div className="pt-1 border-t border-border/50">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-xs text-muted-foreground">Projected full month</span>
+                    <span className="text-xs text-muted-foreground">Avg monthly</span>
                     <span className="font-bold text-base tabular-nums">
-                      {symbol} {(() => {
-                        const now = new Date();
-                        const dayOfMonth = now.getDate();
-                        const daysInMonth = endOfMonth(now).getDate();
-                        return ((periodCost / dayOfMonth) * daysInMonth).toFixed(0);
-                      })()}
+                      {symbol} {(((thisMonthStats.totalKwh + lastMonthStats.totalKwh) / 2) * rate).toFixed(0)}
                     </span>
                   </div>
                 </div>
