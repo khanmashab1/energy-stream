@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging } from 'lucide-react';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,6 +26,10 @@ const Settings = () => {
   const [notificationEmail, setNotificationEmail] = useState(settings.notificationEmail || user?.email || '');
   const [voltageAlerts, setVoltageAlerts] = useState(settings.voltageAlerts);
   const [energyMilestones, setEnergyMilestones] = useState(settings.energyMilestones);
+  const [dailyBudgetWh, setDailyBudgetWh] = useState(settings.dailyBudgetWh);
+  const [electricityRate, setElectricityRate] = useState(settings.electricityRate);
+  const [currencySymbol, setCurrencySymbol] = useState(settings.currencySymbol);
+  const [budgetAlerts, setBudgetAlerts] = useState(settings.budgetAlerts);
 
   const handleSave = () => {
     updateSettings({
@@ -38,6 +42,10 @@ const Settings = () => {
       notificationEmail,
       voltageAlerts,
       energyMilestones,
+      dailyBudgetWh,
+      electricityRate,
+      currencySymbol,
+      budgetAlerts,
     });
     toast.success('Settings saved successfully!');
   };
@@ -52,6 +60,10 @@ const Settings = () => {
     setNotificationEmail(user?.email || '');
     setVoltageAlerts(DEFAULT_SETTINGS.voltageAlerts);
     setEnergyMilestones(DEFAULT_SETTINGS.energyMilestones);
+    setDailyBudgetWh(DEFAULT_SETTINGS.dailyBudgetWh);
+    setElectricityRate(DEFAULT_SETTINGS.electricityRate);
+    setCurrencySymbol(DEFAULT_SETTINGS.currencySymbol);
+    setBudgetAlerts(DEFAULT_SETTINGS.budgetAlerts);
     resetSettings();
     toast.info('Settings reset to defaults');
   };
@@ -81,6 +93,89 @@ const Settings = () => {
         </div>
 
         <div className="space-y-6">
+          {/* Electricity Cost & Budget Card */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Wallet className="w-5 h-5 text-emerald-500" />
+                Electricity Cost & Budget
+              </CardTitle>
+              <CardDescription>
+                Set your electricity unit price and daily energy budget for cost estimation and alerts
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="electricityRate">Unit Price (per kWh)</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="electricityRate"
+                      type="number"
+                      min={0}
+                      step={0.5}
+                      value={electricityRate}
+                      onChange={(e) => setElectricityRate(Math.max(0, Number(e.target.value)))}
+                      className="font-mono"
+                    />
+                    <span className="flex items-center text-muted-foreground px-2 whitespace-nowrap">{currencySymbol}/kWh</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Pakistan avg: PKR 35-55 per unit (kWh)
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="currencySymbol">Currency</Label>
+                  <Input
+                    id="currencySymbol"
+                    type="text"
+                    value={currencySymbol}
+                    onChange={(e) => setCurrencySymbol(e.target.value || 'PKR')}
+                    className="font-mono"
+                    maxLength={5}
+                    placeholder="PKR"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    e.g., PKR, $, €, £
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-border/50 space-y-2">
+                <Label htmlFor="dailyBudgetWh">Daily Energy Budget</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="dailyBudgetWh"
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={dailyBudgetWh}
+                    onChange={(e) => setDailyBudgetWh(Math.max(0, Number(e.target.value)))}
+                    className="font-mono"
+                  />
+                  <span className="flex items-center text-muted-foreground px-2">Wh</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Alert when daily usage exceeds this limit. {dailyBudgetWh} Wh = {(dailyBudgetWh / 1000).toFixed(1)} kWh = ~{currencySymbol} {((dailyBudgetWh / 1000) * electricityRate).toFixed(0)}/day
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                <div className="space-y-0.5">
+                  <Label htmlFor="budgetAlerts">Budget Alerts</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Get warned when approaching or exceeding daily budget
+                  </p>
+                </div>
+                <Switch
+                  id="budgetAlerts"
+                  checked={budgetAlerts}
+                  onCheckedChange={setBudgetAlerts}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Power Threshold Card */}
           <Card className="border-border/50">
             <CardHeader>
@@ -192,7 +287,7 @@ const Settings = () => {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Standard voltage range is typically 200V - 250V
+                    Pakistan standard voltage: 220-230V (safe range: 200-250V)
                   </p>
                 </div>
               )}
@@ -242,7 +337,7 @@ const Settings = () => {
                     <span className="flex items-center text-muted-foreground px-2">kWh</span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Average household uses 10-30 kWh per day
+                    Average Pakistani household uses 5-15 kWh per day
                   </p>
                 </div>
               )}
