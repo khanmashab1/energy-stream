@@ -348,7 +348,13 @@ const Index = () => {
 
         {/* Forecast Panel */}
         <div className="mb-6 sm:mb-8">
-          <ForecastPanel data={filteredData} isLoading={isLoading && data.length === 0} />
+          <ForecastPanel
+            data={data}
+            latestVoltage={latestData?.voltage ?? null}
+            electricityRate={settings.electricityRate}
+            currencySymbol={settings.currencySymbol}
+            isLoading={isLoading && data.length === 0}
+          />
         </div>
 
         {/* Statistics Panel */}

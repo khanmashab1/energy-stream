@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_consumption: {
+        Row: {
+          avg_power: number
+          avg_voltage: number
+          created_at: string
+          date: string
+          device_id: string | null
+          energy_end: number
+          energy_start: number
+          id: string
+          max_voltage: number
+          min_voltage: number
+          peak_power: number
+          reading_count: number
+          total_kwh: number
+          updated_at: string
+        }
+        Insert: {
+          avg_power?: number
+          avg_voltage?: number
+          created_at?: string
+          date: string
+          device_id?: string | null
+          energy_end?: number
+          energy_start?: number
+          id?: string
+          max_voltage?: number
+          min_voltage?: number
+          peak_power?: number
+          reading_count?: number
+          total_kwh?: number
+          updated_at?: string
+        }
+        Update: {
+          avg_power?: number
+          avg_voltage?: number
+          created_at?: string
+          date?: string
+          device_id?: string | null
+          energy_end?: number
+          energy_start?: number
+          id?: string
+          max_voltage?: number
+          min_voltage?: number
+          peak_power?: number
+          reading_count?: number
+          total_kwh?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_consumption_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       devices: {
         Row: {
           connection_type: string

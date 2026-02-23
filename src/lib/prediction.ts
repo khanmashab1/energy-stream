@@ -1,217 +1,257 @@
 import { EnergyDataPoint } from '@/hooks/useEnergyData';
 
 // ============================================================
-// PHYSICAL CONSTRAINTS for electrical systems
+// PHYSICAL CONSTRAINTS
 // ============================================================
-const CONSTRAINTS = {
-  voltage: { min: 210, max: 240 },  // Pakistan standard: 220-230V nominal
-  current: { min: 0, max: Infinity },
-  power: { min: 0, max: Infinity },
-  energy: { min: 0, max: Infinity }, // must also be monotonic
-} as const;
-
-// Validity thresholds for raw data cleaning
-const VALID_RANGES = {
-  voltage: { min: 100, max: 300 },
-  current: { min: 0, max: 200 },
-  power: { min: 0, max: 50000 },
-  energy: { min: 0, max: Infinity },
-};
-
-type Metric = 'voltage' | 'current' | 'power' | 'energy';
-const METRICS: Metric[] = ['voltage', 'current', 'power', 'energy'];
+const VOLTAGE_RANGE = { min: 180, max: 260 } as const;
+const VOLTAGE_VALID = { min: 100, max: 300 } as const;
+const VOLTAGE_ALERT_HIGH = 245;
+const VOLTAGE_ALERT_LOW = 190;
 
 // ============================================================
-// 1. DATA CLEANING — remove invalid / garbage readings
+// DATA CLEANING
 // ============================================================
 
-function isValidReading(point: EnergyDataPoint): boolean {
-  return (
-    point.voltage >= VALID_RANGES.voltage.min &&
-    point.voltage <= VALID_RANGES.voltage.max &&
-    point.current >= VALID_RANGES.current.min &&
-    point.power >= VALID_RANGES.power.min &&
-    point.energy >= VALID_RANGES.energy.min
+/** Remove invalid readings: voltage < 100, negative current/power */
+function cleanReadings(data: EnergyDataPoint[]): EnergyDataPoint[] {
+  return data.filter(d =>
+    d.voltage >= VOLTAGE_VALID.min &&
+    d.voltage <= VOLTAGE_VALID.max &&
+    d.current >= 0 &&
+    d.power >= 0
   );
 }
 
-/**
- * Clean data: remove invalid readings, enforce energy monotonicity
- */
-export function cleanData(data: EnergyDataPoint[]): EnergyDataPoint[] {
-  const cleaned = data.filter(isValidReading);
+/** Remove outliers beyond 3 standard deviations for a given metric */
+function removeOutliers3SD(data: EnergyDataPoint[], key: keyof Omit<EnergyDataPoint, 'timestamp'>): EnergyDataPoint[] {
+  if (data.length < 5) return data;
 
-  // Enforce energy monotonicity — remove points where energy decreases
-  // (except near-zero resets which indicate a new day)
-  const result: EnergyDataPoint[] = [];
-  let lastEnergy = -1;
+  const values = data.map(d => d[key]);
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const std = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length);
 
-  for (const point of cleaned) {
-    if (point.energy >= lastEnergy || point.energy < 0.1) {
-      result.push(point);
-      lastEnergy = point.energy;
+  if (std === 0) return data;
+
+  return data.filter(d => Math.abs(d[key] - mean) <= 3 * std);
+}
+
+/** Enforce energy monotonicity (energy should only increase within a day) */
+function enforceEnergyMonotonic(data: EnergyDataPoint[]): EnergyDataPoint[] {
+  if (data.length < 2) return data;
+
+  const result: EnergyDataPoint[] = [data[0]];
+  let lastEnergy = data[0].energy;
+
+  for (let i = 1; i < data.length; i++) {
+    if (data[i].energy >= lastEnergy || data[i].energy < 0.01) {
+      result.push(data[i]);
+      lastEnergy = data[i].energy;
     }
   }
 
   return result;
 }
 
-// ============================================================
-// 2. OUTLIER REMOVAL — IQR-based filtering per metric
-// ============================================================
-
-function getQuartiles(values: number[]): { q1: number; q3: number; iqr: number } {
-  const sorted = [...values].sort((a, b) => a - b);
-  const n = sorted.length;
-  const q1 = sorted[Math.floor(n * 0.25)];
-  const q3 = sorted[Math.floor(n * 0.75)];
-  return { q1, q3, iqr: q3 - q1 };
+/** Full cleaning pipeline */
+export function fullClean(data: EnergyDataPoint[]): EnergyDataPoint[] {
+  let cleaned = cleanReadings(data);
+  cleaned = removeOutliers3SD(cleaned, 'power');
+  cleaned = removeOutliers3SD(cleaned, 'voltage');
+  cleaned = enforceEnergyMonotonic(cleaned);
+  return cleaned;
 }
 
-function removeOutliersIQR(values: number[], factor = 1.5): { cleaned: number[]; indices: number[] } {
-  if (values.length < 5) return { cleaned: values, indices: values.map((_, i) => i) };
+// ============================================================
+// DAILY CONSUMPTION CALCULATION (from raw readings)
+// ============================================================
 
-  const { q1, q3, iqr } = getQuartiles(values);
-  const lowerBound = q1 - factor * iqr;
-  const upperBound = q3 + factor * iqr;
+export interface DailyStats {
+  date: string;
+  totalKwh: number;
+  peakPower: number;
+  avgPower: number;
+  avgVoltage: number;
+  minVoltage: number;
+  maxVoltage: number;
+  readingCount: number;
+}
 
-  const cleaned: number[] = [];
-  const indices: number[] = [];
+/** Calculate daily stats from readings for a specific date */
+export function calcDailyStatsFromReadings(data: EnergyDataPoint[], targetDate: Date): DailyStats {
+  const dateStr = targetDate.toISOString().split('T')[0];
+  const dayStart = new Date(dateStr + 'T00:00:00');
+  const dayEnd = new Date(dateStr + 'T23:59:59.999');
 
-  values.forEach((v, i) => {
-    if (v >= lowerBound && v <= upperBound) {
-      cleaned.push(v);
-      indices.push(i);
-    }
+  const dayData = data.filter(d => {
+    const t = d.timestamp.getTime();
+    return t >= dayStart.getTime() && t <= dayEnd.getTime();
   });
 
-  return { cleaned, indices };
+  const cleaned = fullClean(dayData);
+
+  if (cleaned.length === 0) {
+    return {
+      date: dateStr,
+      totalKwh: 0,
+      peakPower: 0,
+      avgPower: 0,
+      avgVoltage: 0,
+      minVoltage: 0,
+      maxVoltage: 0,
+      readingCount: 0,
+    };
+  }
+
+  const voltages = cleaned.map(d => d.voltage);
+  const powers = cleaned.map(d => d.power);
+  const energies = cleaned.map(d => d.energy);
+
+  // Daily kWh = last energy - first energy (cumulative meter)
+  let totalKwh = energies[energies.length - 1] - energies[0];
+
+  // If energy didn't increase, estimate from avg power × hours
+  if (totalKwh <= 0) {
+    const hoursSpan = (cleaned[cleaned.length - 1].timestamp.getTime() -
+      cleaned[0].timestamp.getTime()) / 3600000;
+    const avgP = powers.reduce((a, b) => a + b, 0) / powers.length;
+    totalKwh = (avgP * Math.max(0.01, hoursSpan)) / 1000;
+  }
+
+  return {
+    date: dateStr,
+    totalKwh: Math.max(0, totalKwh),
+    peakPower: Math.max(...powers),
+    avgPower: powers.reduce((a, b) => a + b, 0) / powers.length,
+    avgVoltage: voltages.reduce((a, b) => a + b, 0) / voltages.length,
+    minVoltage: Math.min(...voltages),
+    maxVoltage: Math.max(...voltages),
+    readingCount: cleaned.length,
+  };
+}
+
+/** Get daily stats for the last N days */
+export function getDailyHistory(data: EnergyDataPoint[], days: number): DailyStats[] {
+  const result: DailyStats[] = [];
+  const now = new Date();
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - i);
+    result.push(calcDailyStatsFromReadings(data, date));
+  }
+
+  return result;
+}
+
+// ============================================================
+// 7-DAY MOVING AVERAGE FORECAST
+// ============================================================
+
+export interface DailyForecast {
+  predictedKwh: number;
+  todayActualKwh: number;
+  todayExpectedAtThisTime: number;
+  percentageDiff: number;
+  isOverConsuming: boolean;
+  daysUsed: number;
+  dailyHistory: DailyStats[];
+  confidence: 'high' | 'medium' | 'low';
+  predictedCost: number;
+  todayCost: number;
 }
 
 /**
- * Remove outlier data points — a point is removed if ANY metric is an outlier
+ * Forecast tomorrow's consumption using 7-day moving average.
+ * Also detect real-time overconsumption.
  */
-export function removeOutliers(data: EnergyDataPoint[]): EnergyDataPoint[] {
-  if (data.length < 5) return data;
+export function forecastDailyConsumption(
+  data: EnergyDataPoint[],
+  electricityRate: number
+): DailyForecast {
+  const history = getDailyHistory(data, 8); // 7 past days + today
+  const today = history[history.length - 1];
+  const pastDays = history.slice(0, -1).filter(d => d.readingCount > 0 && d.totalKwh > 0);
 
-  // Find outlier indices for each metric, then intersect valid indices
-  let validIndices = new Set(data.map((_, i) => i));
+  // 7-day moving average (or however many days we have)
+  const daysUsed = pastDays.length;
+  const predictedKwh = daysUsed > 0
+    ? pastDays.reduce((sum, d) => sum + d.totalKwh, 0) / daysUsed
+    : today.totalKwh > 0 ? today.totalKwh : 0;
 
-  for (const key of METRICS) {
-    const values = data.map((d) => d[key]);
-    const { indices } = removeOutliersIQR(values);
-    const indexSet = new Set(indices);
-    validIndices = new Set([...validIndices].filter((i) => indexSet.has(i)));
+  // Expected consumption at current time of day
+  const now = new Date();
+  const elapsedHours = now.getHours() + now.getMinutes() / 60;
+  const todayExpectedAtThisTime = predictedKwh * (elapsedHours / 24);
+
+  // Overconsumption: actual > expected + 10%
+  const isOverConsuming = today.totalKwh > todayExpectedAtThisTime * 1.1 && today.totalKwh > 0.01;
+
+  const percentageDiff = todayExpectedAtThisTime > 0
+    ? ((today.totalKwh - todayExpectedAtThisTime) / todayExpectedAtThisTime) * 100
+    : 0;
+
+  // Confidence based on data availability
+  const confidence: DailyForecast['confidence'] =
+    daysUsed >= 5 ? 'high' : daysUsed >= 3 ? 'medium' : 'low';
+
+  return {
+    predictedKwh,
+    todayActualKwh: today.totalKwh,
+    todayExpectedAtThisTime,
+    percentageDiff,
+    isOverConsuming,
+    daysUsed,
+    dailyHistory: history,
+    confidence,
+    predictedCost: predictedKwh * electricityRate,
+    todayCost: today.totalKwh * electricityRate,
+  };
+}
+
+// ============================================================
+// VOLTAGE ANOMALY DETECTION (replaces voltage forecasting)
+// ============================================================
+
+export interface VoltageAnomaly {
+  type: 'high' | 'low' | 'normal';
+  currentVoltage: number;
+  message: string;
+  threshold: number;
+}
+
+export function detectVoltageAnomaly(latestVoltage: number | null): VoltageAnomaly {
+  if (latestVoltage === null || latestVoltage < VOLTAGE_VALID.min) {
+    return { type: 'normal', currentVoltage: 0, message: 'No reading', threshold: 0 };
   }
 
-  return data.filter((_, i) => validIndices.has(i));
-}
-
-// ============================================================
-// 3. STABILITY CHECK — decide which algorithm to use
-// ============================================================
-
-function coefficientOfVariation(values: number[]): number {
-  if (values.length < 2) return 0;
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  if (Math.abs(mean) < 0.001) return 0;
-  const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
-  return Math.sqrt(variance) / Math.abs(mean);
-}
-
-interface StabilityResult {
-  isStable: boolean;
-  cv: number; // coefficient of variation (lower = more stable)
-}
-
-function checkStability(values: number[]): StabilityResult {
-  const cv = coefficientOfVariation(values);
-  // CV < 0.05 = very stable, 0.05-0.15 = moderate, > 0.15 = unstable
-  return { isStable: cv < 0.15, cv };
-}
-
-// ============================================================
-// 4. LINEAR REGRESSION (used only when data is stable)
-// ============================================================
-
-interface RegressionResult {
-  slope: number;
-  intercept: number;
-  r2: number;
-}
-
-function linearRegression(xs: number[], ys: number[]): RegressionResult {
-  const n = xs.length;
-  if (n < 2) return { slope: 0, intercept: ys[0] ?? 0, r2: 0 };
-
-  const sumX = xs.reduce((a, b) => a + b, 0);
-  const sumY = ys.reduce((a, b) => a + b, 0);
-  const sumXY = xs.reduce((a, x, i) => a + x * ys[i], 0);
-  const sumX2 = xs.reduce((a, x) => a + x * x, 0);
-  const sumY2 = ys.reduce((a, y) => a + y * y, 0);
-
-  const denom = n * sumX2 - sumX * sumX;
-  if (denom === 0) return { slope: 0, intercept: sumY / n, r2: 0 };
-
-  const slope = (n * sumXY - sumX * sumY) / denom;
-  const intercept = (sumY - slope * sumX) / n;
-
-  const meanY = sumY / n;
-  const ssTotal = sumY2 - n * meanY * meanY;
-  const ssRes = ys.reduce((sum, y, i) => {
-    const predicted = slope * xs[i] + intercept;
-    return sum + (y - predicted) ** 2;
-  }, 0);
-  const r2 = ssTotal === 0 ? 1 : Math.max(0, 1 - ssRes / ssTotal);
-
-  return { slope, intercept, r2 };
-}
-
-// ============================================================
-// 5. WEIGHTED MOVING AVERAGE (used when data is unstable)
-// ============================================================
-
-/**
- * Weighted Moving Average — more weight on recent values.
- * Returns the WMA value and the estimated slope per step.
- */
-function weightedMovingAverage(values: number[]): { wma: number; slopePerStep: number } {
-  const n = values.length;
-  if (n === 0) return { wma: 0, slopePerStep: 0 };
-  if (n === 1) return { wma: values[0], slopePerStep: 0 };
-
-  // Weights: 1, 2, 3, ..., n (most recent gets highest weight)
-  const totalWeight = (n * (n + 1)) / 2;
-  let wma = 0;
-  for (let i = 0; i < n; i++) {
-    wma += values[i] * (i + 1);
+  if (latestVoltage > VOLTAGE_ALERT_HIGH) {
+    return {
+      type: 'high',
+      currentVoltage: latestVoltage,
+      message: `High Voltage: ${latestVoltage.toFixed(1)}V exceeds ${VOLTAGE_ALERT_HIGH}V`,
+      threshold: VOLTAGE_ALERT_HIGH,
+    };
   }
-  wma /= totalWeight;
 
-  // Calculate weighted slope from recent half vs older half
-  const halfN = Math.floor(n / 2);
-  const recentHalf = values.slice(-halfN);
-  const olderHalf = values.slice(0, halfN);
+  if (latestVoltage < VOLTAGE_ALERT_LOW) {
+    return {
+      type: 'low',
+      currentVoltage: latestVoltage,
+      message: `Low Voltage: ${latestVoltage.toFixed(1)}V below ${VOLTAGE_ALERT_LOW}V`,
+      threshold: VOLTAGE_ALERT_LOW,
+    };
+  }
 
-  const recentMean = recentHalf.reduce((a, b) => a + b, 0) / recentHalf.length;
-  const olderMean = olderHalf.reduce((a, b) => a + b, 0) / olderHalf.length;
-
-  const slopePerStep = (recentMean - olderMean) / halfN;
-
-  return { wma, slopePerStep };
+  return {
+    type: 'normal',
+    currentVoltage: latestVoltage,
+    message: `Voltage normal: ${latestVoltage.toFixed(1)}V`,
+    threshold: 0,
+  };
 }
 
 // ============================================================
-// 6. PHYSICAL CONSTRAINT CLAMPING
-// ============================================================
-
-function clampMetric(key: Metric, value: number): number {
-  const c = CONSTRAINTS[key];
-  return Math.max(c.min, Math.min(c.max, value));
-}
-
-// ============================================================
-// PUBLIC API
+// SIMPLE CHART FORECAST (for power/current charts only — NOT voltage)
 // ============================================================
 
 export interface ForecastPoint {
@@ -223,165 +263,97 @@ export interface ForecastPoint {
   isPrediction: true;
 }
 
-export type ForecastMethod = 'linear_regression' | 'weighted_moving_average';
-
-export interface ForecastResult {
-  points: ForecastPoint[];
-  method: ForecastMethod;
-  confidence: Record<Metric, number>;
-  cleanedCount: number;
-  originalCount: number;
-}
-
 /**
- * Generate forecast with full pipeline:
- * clean → remove outliers → check stability → choose method → predict → clamp
+ * Generate short-term chart forecast using weighted moving average.
+ * Voltage is held constant (no forecasting), only power/current/energy are projected.
  */
-export function generateForecast(
+export function generateChartForecast(
   rawData: EnergyDataPoint[],
-  forecastHours: number,
-  sampleSize = 50
-): ForecastResult {
-  const empty: ForecastResult = {
-    points: [],
-    method: 'weighted_moving_average',
-    confidence: { voltage: 0, current: 0, power: 0, energy: 0 },
-    cleanedCount: 0,
-    originalCount: rawData.length,
-  };
+  forecastMinutes = 30
+): ForecastPoint[] {
+  const cleaned = fullClean(rawData);
+  if (cleaned.length < 5) return [];
 
-  if (rawData.length < 3) return empty;
+  const recent = cleaned.slice(-30);
 
-  // Cap forecast to 1 hour max for realism
-  const cappedHours = Math.min(forecastHours, 1);
+  // Calculate WMA for power and current
+  const powers = recent.map(d => d.power);
+  const currents = recent.map(d => d.current);
+  const lastVoltage = recent[recent.length - 1].voltage;
+  const lastEnergy = recent[recent.length - 1].energy;
 
-  // Step 1: Take recent sample & clean
-  const sample = rawData.slice(-sampleSize);
-  const cleaned = removeOutliers(cleanData(sample));
+  const powerWMA = weightedMovingAvg(powers);
+  const currentWMA = weightedMovingAvg(currents);
 
-  if (cleaned.length < 3) return { ...empty, cleanedCount: 0 };
+  // Calculate gentle slope
+  const powerSlope = gentleSlope(powers);
+  const currentSlope = gentleSlope(currents);
 
-  const baseTime = cleaned[0].timestamp.getTime();
-  const xs = cleaned.map((d) => (d.timestamp.getTime() - baseTime) / 3600000);
-
-  // Step 2: Check stability per metric & choose method
-  const stability: Record<Metric, StabilityResult> = {} as any;
-  const methods: Record<Metric, ForecastMethod> = {} as any;
-  const regressions: Record<Metric, RegressionResult> = {} as any;
-  const wmas: Record<Metric, { wma: number; slopePerStep: number }> = {} as any;
-  const confidence: Record<Metric, number> = {} as any;
-
-  for (const key of METRICS) {
-    const ys = cleaned.map((d) => d[key]);
-    stability[key] = checkStability(ys);
-
-    if (stability[key].isStable) {
-      // Stable data → use linear regression
-      const reg = linearRegression(xs, ys);
-
-      // But verify regression makes physical sense
-      const lastX = xs[xs.length - 1];
-      const futureX = lastX + cappedHours;
-      const futureVal = reg.slope * futureX + reg.intercept;
-      const currentVal = ys[ys.length - 1];
-
-      // If regression predicts absurd change (>30% in 1 hour for voltage), fall back to WMA
-      if (key === 'voltage' && Math.abs(futureVal - currentVal) / currentVal > 0.3) {
-        methods[key] = 'weighted_moving_average';
-        wmas[key] = weightedMovingAverage(ys);
-        confidence[key] = Math.max(0.3, 1 - stability[key].cv);
-      } else {
-        methods[key] = 'linear_regression';
-        regressions[key] = reg;
-        confidence[key] = Math.max(0, reg.r2);
-      }
-    } else {
-      // Unstable data → use WMA
-      methods[key] = 'weighted_moving_average';
-      wmas[key] = weightedMovingAverage(ys);
-      // Confidence based on inverse of CV, scaled
-      confidence[key] = Math.max(0.1, Math.min(0.7, 1 - stability[key].cv));
-    }
-  }
-
-  // Step 3: Determine overall method (majority wins)
-  const overallMethod = Object.values(methods).filter((m) => m === 'linear_regression').length >= 2
-    ? 'linear_regression' as const
-    : 'weighted_moving_average' as const;
-
-  // Step 4: Generate prediction points
-  const lastTime = cleaned[cleaned.length - 1].timestamp.getTime();
-  const lastValues = {
-    voltage: cleaned[cleaned.length - 1].voltage,
-    current: cleaned[cleaned.length - 1].current,
-    power: cleaned[cleaned.length - 1].power,
-    energy: cleaned[cleaned.length - 1].energy,
-  };
-
+  const lastTime = recent[recent.length - 1].timestamp.getTime();
   const intervalMs = 5 * 60 * 1000;
-  const totalPoints = Math.max(1, Math.floor((cappedHours * 3600000) / intervalMs));
-  const forecast: ForecastPoint[] = [];
+  const totalPoints = Math.max(1, Math.floor((forecastMinutes * 60000) / intervalMs));
 
-  let prevEnergy = lastValues.energy;
+  const forecast: ForecastPoint[] = [];
+  let runningEnergy = lastEnergy;
 
   for (let i = 1; i <= totalPoints; i++) {
-    const ts = lastTime + i * intervalMs;
-    const xVal = (ts - baseTime) / 3600000;
+    const damping = Math.exp(-0.3 * i / totalPoints);
+    const blendFactor = Math.min(1, i / 3);
 
-    const predicted: Record<Metric, number> = {} as any;
+    let power = powerWMA + powerSlope * i * damping;
+    let current = currentWMA + currentSlope * i * damping;
 
-    for (const key of METRICS) {
-      if (methods[key] === 'linear_regression') {
-        const reg = regressions[key];
-        predicted[key] = reg.slope * xVal + reg.intercept;
-      } else {
-        const { wma, slopePerStep } = wmas[key];
-        // Gentle projection: dampen slope over time to prevent runaway
-        const damping = Math.exp(-0.5 * i / totalPoints);
-        predicted[key] = wma + slopePerStep * i * damping;
-      }
+    // Blend from last known value
+    power = recent[recent.length - 1].power * (1 - blendFactor) + power * blendFactor;
+    current = recent[recent.length - 1].current * (1 - blendFactor) + current * blendFactor;
 
-      // Apply physical constraints
-      predicted[key] = clampMetric(key, predicted[key]);
-    }
+    // Physical constraints
+    power = Math.max(0, power);
+    current = Math.max(0, current);
 
-    // Energy must be monotonically increasing
-    if (predicted.energy < prevEnergy) {
-      predicted.energy = prevEnergy;
-    }
-    prevEnergy = predicted.energy;
-
-    // Smooth: blend prediction toward last known value at start
-    const blendFactor = Math.min(1, i / 3); // first 3 points blend in
-    for (const key of METRICS) {
-      if (key !== 'energy') {
-        predicted[key] = lastValues[key] * (1 - blendFactor) + predicted[key] * blendFactor;
-        predicted[key] = clampMetric(key, predicted[key]);
-      }
-    }
+    // Energy increases by power × time
+    runningEnergy += (power * 5 / 60) / 1000; // 5 min intervals, kWh
 
     forecast.push({
-      timestamp: new Date(ts),
-      voltage: predicted.voltage,
-      current: predicted.current,
-      power: predicted.power,
-      energy: predicted.energy,
+      timestamp: new Date(lastTime + i * intervalMs),
+      voltage: Math.max(VOLTAGE_RANGE.min, Math.min(VOLTAGE_RANGE.max, lastVoltage)), // Hold constant
+      current,
+      power,
+      energy: runningEnergy,
       isPrediction: true,
     });
   }
 
-  return {
-    points: forecast,
-    method: overallMethod,
-    confidence,
-    cleanedCount: cleaned.length,
-    originalCount: sample.length,
-  };
+  return forecast;
+}
+
+function weightedMovingAvg(values: number[]): number {
+  const n = values.length;
+  if (n === 0) return 0;
+  const totalWeight = (n * (n + 1)) / 2;
+  let wma = 0;
+  for (let i = 0; i < n; i++) {
+    wma += values[i] * (i + 1);
+  }
+  return wma / totalWeight;
+}
+
+function gentleSlope(values: number[]): number {
+  const n = values.length;
+  if (n < 4) return 0;
+  const half = Math.floor(n / 2);
+  const recent = values.slice(-half);
+  const older = values.slice(0, half);
+  const recentMean = recent.reduce((a, b) => a + b, 0) / recent.length;
+  const olderMean = older.reduce((a, b) => a + b, 0) / older.length;
+  return (recentMean - olderMean) / half;
 }
 
 // ============================================================
-// TREND ANALYSIS (for UI indicators)
+// TREND (simplified — for metric cards)
 // ============================================================
+
+export type ForecastMethod = 'moving_average' | 'anomaly_detection';
 
 export interface TrendResult {
   direction: 'up' | 'down' | 'stable';
@@ -392,44 +364,45 @@ export interface TrendResult {
 
 export function getTrend(
   rawData: EnergyDataPoint[],
-  key: Metric,
+  key: keyof Omit<EnergyDataPoint, 'timestamp'>,
   sampleSize = 30
 ): TrendResult {
-  const stable: TrendResult = { direction: 'stable', confidence: 0, changePerHour: 0, method: 'weighted_moving_average' };
-  if (rawData.length < 3) return stable;
+  const stable: TrendResult = { direction: 'stable', confidence: 0.5, changePerHour: 0, method: 'moving_average' };
+  if (rawData.length < 5) return stable;
 
-  const sample = rawData.slice(-sampleSize);
-  const cleaned = removeOutliers(cleanData(sample));
-  if (cleaned.length < 3) return stable;
+  const cleaned = fullClean(rawData.slice(-sampleSize));
+  if (cleaned.length < 5) return stable;
 
-  const ys = cleaned.map((d) => d[key]);
-  const stab = checkStability(ys);
+  const values = cleaned.map(d => d[key]);
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const relThreshold = Math.abs(mean) * 0.005;
 
-  if (stab.isStable) {
-    const baseTime = cleaned[0].timestamp.getTime();
-    const xs = cleaned.map((d) => (d.timestamp.getTime() - baseTime) / 3600000);
-    const reg = linearRegression(xs, ys);
+  const slope = gentleSlope(values);
+  const direction = slope > relThreshold ? 'up' : slope < -relThreshold ? 'down' : 'stable';
 
-    // Use relative slope threshold based on mean value
-    const mean = ys.reduce((a, b) => a + b, 0) / ys.length;
-    const relativeThreshold = Math.abs(mean) * 0.005; // 0.5% change per hour
+  // Simple confidence from consistency
+  const cv = coefficientOfVariation(values);
+  const confidence = Math.max(0.2, Math.min(0.95, 1 - cv));
 
-    const direction = reg.slope > relativeThreshold ? 'up' as const
-      : reg.slope < -relativeThreshold ? 'down' as const
-      : 'stable' as const;
+  return { direction: direction as TrendResult['direction'], confidence, changePerHour: slope, method: 'moving_average' };
+}
 
-    return { direction, confidence: Math.max(0, reg.r2), changePerHour: reg.slope, method: 'linear_regression' };
-  } else {
-    // Unstable: use WMA trend
-    const { slopePerStep } = weightedMovingAverage(ys);
-    const mean = ys.reduce((a, b) => a + b, 0) / ys.length;
-    const relativeThreshold = Math.abs(mean) * 0.005;
+function coefficientOfVariation(values: number[]): number {
+  if (values.length < 2) return 0;
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  if (Math.abs(mean) < 0.001) return 0;
+  const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
+  return Math.sqrt(variance) / Math.abs(mean);
+}
 
-    const direction = slopePerStep > relativeThreshold ? 'up' as const
-      : slopePerStep < -relativeThreshold ? 'down' as const
-      : 'stable' as const;
-
-    const conf = Math.max(0.1, Math.min(0.7, 1 - stab.cv));
-    return { direction, confidence: conf, changePerHour: slopePerStep, method: 'weighted_moving_average' };
-  }
+// Legacy exports for backward compat
+export type { DailyForecast as ForecastResult };
+export function generateForecast(data: EnergyDataPoint[], _hours: number) {
+  return {
+    points: generateChartForecast(data, Math.min(60, _hours * 60)),
+    method: 'moving_average' as ForecastMethod,
+    confidence: { voltage: 0.8, current: 0.5, power: 0.5, energy: 0.5 },
+    cleanedCount: fullClean(data).length,
+    originalCount: data.length,
+  };
 }
