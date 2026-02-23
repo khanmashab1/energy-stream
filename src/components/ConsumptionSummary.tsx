@@ -155,7 +155,7 @@ export const ConsumptionSummary = ({ data, isLoading }: ConsumptionSummaryProps)
               icon={Zap}
               label="Total Energy"
               value={stats.totalEnergy.toFixed(2)}
-              unit="kWh"
+              unit="Units"
               subtext={`${stats.dataPoints} readings`}
             />
             <StatCard
