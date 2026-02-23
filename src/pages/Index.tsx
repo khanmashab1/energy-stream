@@ -24,6 +24,7 @@ import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
 import { DataSourceSelector } from '@/components/DataSourceSelector';
 import { ForecastPanel } from '@/components/ForecastPanel';
+import { EnergyBudget } from '@/components/EnergyBudget';
 import { generateForecast } from '@/lib/prediction';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -35,7 +36,7 @@ const Index = () => {
   const { devices } = useDevices();
   const { data, latestData, previousData, isLoading, error, lastUpdated, refetch } = useEnergyData(dataSource);
   const { user, signOut } = useAuth();
-  const { settings } = useSettings();
+  const { settings, updateSettings } = useSettings();
   const { notifications, unreadCount, addNotification, markAsRead, markAllAsRead, clearNotifications } = useNotifications();
   const { isAdmin } = useAdmin();
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -328,6 +329,21 @@ const Index = () => {
         {/* Consumption Summary */}
         <div className="mb-6 sm:mb-8">
           <ConsumptionSummary data={data} isLoading={isLoading && data.length === 0} />
+        </div>
+
+        {/* Energy Budget & Cost */}
+        <div className="mb-6 sm:mb-8">
+          <EnergyBudget
+            data={data}
+            settings={{
+              dailyBudgetWh: settings.dailyBudgetWh,
+              electricityRate: settings.electricityRate,
+              currencySymbol: settings.currencySymbol,
+              budgetAlerts: settings.budgetAlerts,
+            }}
+            onUpdateSettings={updateSettings}
+            isLoading={isLoading && data.length === 0}
+          />
         </div>
 
         {/* Forecast Panel */}

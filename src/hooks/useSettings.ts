@@ -10,6 +10,11 @@ interface Settings {
   notificationEmail: string;
   voltageAlerts: boolean;
   energyMilestones: boolean;
+  // Energy budget & cost settings
+  dailyBudgetWh: number;       // daily energy budget in Wh (e.g., 1000)
+  electricityRate: number;     // cost per kWh in user's currency
+  currencySymbol: string;      // e.g., "₹", "$", "€"
+  budgetAlerts: boolean;       // alert when over budget
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -22,6 +27,10 @@ const DEFAULT_SETTINGS: Settings = {
   notificationEmail: '',
   voltageAlerts: true,
   energyMilestones: true,
+  dailyBudgetWh: 1000,
+  electricityRate: 8,        // ₹8 per kWh default (Pakistan avg)
+  currencySymbol: '₹',
+  budgetAlerts: true,
 };
 
 const STORAGE_KEY = 'energy-dashboard-settings';
