@@ -23,6 +23,8 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationPanel } from '@/components/NotificationPanel';
 import { ConsumptionSummary } from '@/components/ConsumptionSummary';
 import { DataSourceSelector } from '@/components/DataSourceSelector';
+import { ForecastPanel } from '@/components/ForecastPanel';
+import { generateForecast } from '@/lib/prediction';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -192,6 +194,9 @@ const Index = () => {
     energy: data.slice(-10).map(d => d.energy),
   }), [data]);
 
+  // Generate forecast for chart trend lines (1 hour default for charts)
+  const chartForecast = useMemo(() => generateForecast(filteredData, 1), [filteredData]);
+
   // Show initial loading state
   if (isLoading && data.length === 0) {
     return <LoadingState />;
@@ -324,6 +329,11 @@ const Index = () => {
           <ConsumptionSummary data={data} isLoading={isLoading && data.length === 0} />
         </div>
 
+        {/* Forecast Panel */}
+        <div className="mb-6 sm:mb-8">
+          <ForecastPanel data={filteredData} isLoading={isLoading && data.length === 0} />
+        </div>
+
         {/* Statistics Panel */}
         <div className="mb-6 sm:mb-8">
           <StatisticsPanel data={filteredData} isLoading={isLoading && data.length === 0} />
@@ -333,6 +343,7 @@ const Index = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           <EnergyChart
             data={filteredData}
+            forecast={chartForecast}
             dataKey="voltage"
             title="Voltage Over Time"
             unit="V"
@@ -341,6 +352,7 @@ const Index = () => {
           />
           <EnergyChart
             data={filteredData}
+            forecast={chartForecast}
             dataKey="current"
             title="Current Over Time"
             unit="A"
@@ -349,6 +361,7 @@ const Index = () => {
           />
           <EnergyChart
             data={filteredData}
+            forecast={chartForecast}
             dataKey="power"
             title="Power Over Time"
             unit="W"
@@ -357,6 +370,7 @@ const Index = () => {
           />
           <EnergyChart
             data={filteredData}
+            forecast={chartForecast}
             dataKey="energy"
             title="Energy Over Time"
             unit="kWh"
