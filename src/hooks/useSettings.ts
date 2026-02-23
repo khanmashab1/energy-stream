@@ -40,7 +40,13 @@ export const useSettings = () => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+        const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+        // Migrate old ₹ currency to PKR
+        if (parsed.currencySymbol === '₹' || parsed.currencySymbol === 'Rs') {
+          parsed.currencySymbol = 'PKR';
+          parsed.electricityRate = 35;
+        }
+        return parsed;
       } catch {
         return DEFAULT_SETTINGS;
       }
