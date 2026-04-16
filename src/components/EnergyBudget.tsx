@@ -544,7 +544,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
                         <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
                           <p className="font-semibold">{d.date}</p>
                           <p className="text-muted-foreground">{d.kwh.toFixed(3)} Units</p>
-                          <p className="text-muted-foreground">{symbol} {(d.kwh * rate).toFixed(2)}</p>
+                          <p className="text-muted-foreground">{symbol} {getCost(d.kwh).toFixed(2)}</p>
                         </div>
                       );
                     }}
