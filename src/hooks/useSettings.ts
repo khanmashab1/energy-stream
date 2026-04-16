@@ -1,37 +1,68 @@
 import { useState, useEffect, useCallback } from 'react';
 
+export interface SlabTier {
+  from: number;
+  to: number | null; // null = unlimited
+  rate: number;
+}
+
 interface Settings {
   powerThreshold: number;
   voltageThresholdLow: number;
   voltageThresholdHigh: number;
   dailyEnergyGoal: number;
-  refreshInterval: number; // in seconds
+  refreshInterval: number;
   emailNotifications: boolean;
   notificationEmail: string;
   voltageAlerts: boolean;
   energyMilestones: boolean;
-  // Energy budget & cost settings
-  dailyBudgetWh: number;       // daily energy budget in Wh (e.g., 1000)
-  electricityRate: number;     // cost per kWh in user's currency
-  currencySymbol: string;      // e.g., "₹", "$", "€"
-  budgetAlerts: boolean;       // alert when over budget
+  dailyBudgetWh: number;
+  electricityRate: number;
+  currencySymbol: string;
+  budgetAlerts: boolean;
+  useSlabPricing: boolean;
+  slabTiers: SlabTier[];
 }
+
+const DEFAULT_SLAB_TIERS: SlabTier[] = [
+  { from: 1, to: 100, rate: 12 },
+  { from: 101, to: 300, rate: 35 },
+  { from: 301, to: null, rate: 55 },
+];
 
 const DEFAULT_SETTINGS: Settings = {
   powerThreshold: 1000,
   voltageThresholdLow: 200,
   voltageThresholdHigh: 250,
-  dailyEnergyGoal: 10, // kWh
+  dailyEnergyGoal: 10,
   refreshInterval: 9,
   emailNotifications: false,
   notificationEmail: '',
   voltageAlerts: true,
   energyMilestones: true,
   dailyBudgetWh: 1000,
-  electricityRate: 35,       // PKR 35 per kWh (Pakistan average)
+  electricityRate: 35,
   currencySymbol: 'PKR',
   budgetAlerts: true,
+  useSlabPricing: true,
+  slabTiers: DEFAULT_SLAB_TIERS,
 };
+
+export function calculateSlabCost(units: number, slabs: SlabTier[]): { total: number; breakdown: { tier: SlabTier; units: number; cost: number }[] } {
+  const sorted = [...slabs].sort((a, b) => a.from - b.from);
+  let remaining = units;
+  const breakdown: { tier: SlabTier; units: number; cost: number }[] = [];
+
+  for (const slab of sorted) {
+    if (remaining <= 0) break;
+    const slabSize = slab.to !== null ? (slab.to - slab.from + 1) : Infinity;
+    const unitsInSlab = Math.min(remaining, slabSize);
+    breakdown.push({ tier: slab, units: unitsInSlab, cost: unitsInSlab * slab.rate });
+    remaining -= unitsInSlab;
+  }
+
+  return { total: breakdown.reduce((s, b) => s + b.cost, 0), breakdown };
+}
 
 const STORAGE_KEY = 'energy-dashboard-settings';
 
@@ -41,10 +72,12 @@ export const useSettings = () => {
     if (stored) {
       try {
         const parsed = { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
-        // Migrate old ₹ currency to PKR
         if (parsed.currencySymbol === '₹' || parsed.currencySymbol === 'Rs') {
           parsed.currencySymbol = 'PKR';
           parsed.electricityRate = 35;
+        }
+        if (!parsed.slabTiers) {
+          parsed.slabTiers = DEFAULT_SLAB_TIERS;
         }
         return parsed;
       } catch {

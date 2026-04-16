@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { 
   Zap, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, 
   Clock, DollarSign, ArrowRight, Calendar, Settings2, 
-  ChevronDown, ChevronUp, Wallet, BarChart3, Target
+  ChevronDown, ChevronUp, Wallet, BarChart3, Target, Layers
 } from 'lucide-react';
 import { startOfDay, endOfDay, startOfMonth, endOfMonth, subMonths, format, differenceInHours, eachDayOfInterval, isSameDay } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EnergyDataPoint } from '@/hooks/useEnergyData';
+import { calculateSlabCost, SlabTier } from '@/hooks/useSettings';
 import { cn } from '@/lib/utils';
 
 interface EnergyBudgetProps {
@@ -23,6 +24,8 @@ interface EnergyBudgetProps {
     electricityRate: number;
     currencySymbol: string;
     budgetAlerts: boolean;
+    useSlabPricing: boolean;
+    slabTiers: SlabTier[];
   };
   onUpdateSettings: (settings: Partial<EnergyBudgetProps['settings']>) => void;
   isLoading?: boolean;
