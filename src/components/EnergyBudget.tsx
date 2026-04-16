@@ -214,6 +214,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
     ? ((stats.totalKwh - lastMonthStats.totalKwh) / lastMonthStats.totalKwh) * 100
     : 0;
 
+  if (isLoading) {
     return (
       <Card className="animate-pulse">
         <CardHeader><div className="h-6 w-48 bg-muted rounded" /></CardHeader>
