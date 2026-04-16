@@ -209,7 +209,11 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
   const lastMonthCost = getCost(lastMonthStats.totalKwh);
   const thisMonthSlabBreakdown = useSlab ? calculateSlabCost(thisMonthStats.totalKwh, slabs).breakdown : [];
 
-  if (isLoading) {
+  // Comparison vs last month
+  const vsLastMonth = lastMonthStats.totalKwh > 0
+    ? ((stats.totalKwh - lastMonthStats.totalKwh) / lastMonthStats.totalKwh) * 100
+    : 0;
+
     return (
       <Card className="animate-pulse">
         <CardHeader><div className="h-6 w-48 bg-muted rounded" /></CardHeader>
