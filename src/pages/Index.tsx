@@ -340,6 +340,8 @@ const Index = () => {
               electricityRate: settings.electricityRate,
               currencySymbol: settings.currencySymbol,
               budgetAlerts: settings.budgetAlerts,
+              useSlabPricing: settings.useSlabPricing,
+              slabTiers: settings.slabTiers,
             }}
             onUpdateSettings={updateSettings}
             isLoading={isLoading && data.length === 0}

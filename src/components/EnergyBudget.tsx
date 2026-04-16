@@ -197,16 +197,17 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
   const budgetUsedPercent = budgetKwh > 0 ? Math.min(100, (stats.totalKwh / budgetKwh) * 100) : 0;
   const isOverBudget = budgetKwh > 0 && stats.totalKwh > budgetKwh;
 
-  // Cost — always monthly based
+  // Cost — slab or flat rate
   const rate = settings.electricityRate;
   const symbol = settings.currencySymbol;
-  const thisMonthCost = thisMonthStats.totalKwh * rate;
-  const lastMonthCost = lastMonthStats.totalKwh * rate;
+  const useSlab = settings.useSlabPricing;
+  const slabs = settings.slabTiers;
 
-  // Comparison vs last month
-  const vsLastMonth = lastMonthStats.totalKwh > 0
-    ? ((stats.totalKwh - lastMonthStats.totalKwh) / lastMonthStats.totalKwh) * 100
-    : 0;
+  const getCost = (units: number) => useSlab ? calculateSlabCost(units, slabs).total : units * rate;
+
+  const thisMonthCost = getCost(thisMonthStats.totalKwh);
+  const lastMonthCost = getCost(lastMonthStats.totalKwh);
+  const thisMonthSlabBreakdown = useSlab ? calculateSlabCost(thisMonthStats.totalKwh, slabs).breakdown : [];
 
   if (isLoading) {
     return (
