@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging, Wallet } from 'lucide-react';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging, Wallet, Layers, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { useSettings } from '@/hooks/useSettings';
+import { useSettings, SlabTier } from '@/hooks/useSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { toast } from 'sonner';
@@ -30,6 +30,8 @@ const Settings = () => {
   const [electricityRate, setElectricityRate] = useState(settings.electricityRate);
   const [currencySymbol, setCurrencySymbol] = useState(settings.currencySymbol);
   const [budgetAlerts, setBudgetAlerts] = useState(settings.budgetAlerts);
+  const [useSlabPricing, setUseSlabPricing] = useState(settings.useSlabPricing);
+  const [slabTiers, setSlabTiers] = useState<SlabTier[]>(settings.slabTiers);
 
   const handleSave = () => {
     updateSettings({
@@ -46,6 +48,8 @@ const Settings = () => {
       electricityRate,
       currencySymbol,
       budgetAlerts,
+      useSlabPricing,
+      slabTiers,
     });
     toast.success('Settings saved successfully!');
   };
@@ -64,6 +68,8 @@ const Settings = () => {
     setElectricityRate(DEFAULT_SETTINGS.electricityRate);
     setCurrencySymbol(DEFAULT_SETTINGS.currencySymbol);
     setBudgetAlerts(DEFAULT_SETTINGS.budgetAlerts);
+    setUseSlabPricing(DEFAULT_SETTINGS.useSlabPricing);
+    setSlabTiers(DEFAULT_SETTINGS.slabTiers);
     resetSettings();
     toast.info('Settings reset to defaults');
   };
