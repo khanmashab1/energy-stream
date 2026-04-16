@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging, Wallet } from 'lucide-react';
+import { ArrowLeft, Save, RotateCcw, Zap, RefreshCw, Mail, Activity, BatteryCharging, Wallet, Layers, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { useSettings } from '@/hooks/useSettings';
+import { useSettings, SlabTier } from '@/hooks/useSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { toast } from 'sonner';
@@ -30,6 +30,8 @@ const Settings = () => {
   const [electricityRate, setElectricityRate] = useState(settings.electricityRate);
   const [currencySymbol, setCurrencySymbol] = useState(settings.currencySymbol);
   const [budgetAlerts, setBudgetAlerts] = useState(settings.budgetAlerts);
+  const [useSlabPricing, setUseSlabPricing] = useState(settings.useSlabPricing);
+  const [slabTiers, setSlabTiers] = useState<SlabTier[]>(settings.slabTiers);
 
   const handleSave = () => {
     updateSettings({
@@ -46,6 +48,8 @@ const Settings = () => {
       electricityRate,
       currencySymbol,
       budgetAlerts,
+      useSlabPricing,
+      slabTiers,
     });
     toast.success('Settings saved successfully!');
   };
@@ -64,6 +68,8 @@ const Settings = () => {
     setElectricityRate(DEFAULT_SETTINGS.electricityRate);
     setCurrencySymbol(DEFAULT_SETTINGS.currencySymbol);
     setBudgetAlerts(DEFAULT_SETTINGS.budgetAlerts);
+    setUseSlabPricing(DEFAULT_SETTINGS.useSlabPricing);
+    setSlabTiers(DEFAULT_SETTINGS.slabTiers);
     resetSettings();
     toast.info('Settings reset to defaults');
   };
@@ -173,6 +179,104 @@ const Settings = () => {
                   onCheckedChange={setBudgetAlerts}
                 />
               </div>
+
+              {/* Slab Pricing */}
+              <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                <div className="space-y-0.5">
+                  <Label htmlFor="useSlabPricing" className="flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-primary" />
+                    WAPDA/LESCO Slab Pricing
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    Calculate bills using tiered rates instead of a flat rate
+                  </p>
+                </div>
+                <Switch
+                  id="useSlabPricing"
+                  checked={useSlabPricing}
+                  onCheckedChange={setUseSlabPricing}
+                />
+              </div>
+
+              {useSlabPricing && (
+                <div className="space-y-3 pt-2 border-t border-border/50">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Slab Tiers (per month)</p>
+                  {slabTiers.map((tier, i) => (
+                    <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end">
+                      <div className="space-y-1">
+                        <Label className="text-[10px]">From (Units)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={tier.from}
+                          onChange={(e) => {
+                            const updated = [...slabTiers];
+                            updated[i] = { ...tier, from: Number(e.target.value) };
+                            setSlabTiers(updated);
+                          }}
+                          className="h-8 text-xs font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[10px]">To (Units)</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={tier.to ?? ''}
+                          placeholder="∞"
+                          onChange={(e) => {
+                            const updated = [...slabTiers];
+                            const val = e.target.value === '' ? null : Number(e.target.value);
+                            updated[i] = { ...tier, to: val };
+                            setSlabTiers(updated);
+                          }}
+                          className="h-8 text-xs font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[10px]">Rate ({currencySymbol})</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          value={tier.rate}
+                          onChange={(e) => {
+                            const updated = [...slabTiers];
+                            updated[i] = { ...tier, rate: Number(e.target.value) };
+                            setSlabTiers(updated);
+                          }}
+                          className="h-8 text-xs font-mono"
+                        />
+                      </div>
+                      {slabTiers.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={() => setSlabTiers(slabTiers.filter((_, idx) => idx !== i))}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full text-xs gap-1.5"
+                    onClick={() => {
+                      const lastTier = slabTiers[slabTiers.length - 1];
+                      const newFrom = lastTier.to ? lastTier.to + 1 : 500;
+                      setSlabTiers([...slabTiers, { from: newFrom, to: null, rate: 0 }]);
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Slab Tier
+                  </Button>
+                  <p className="text-[10px] text-muted-foreground">
+                    Default: 1–100 Units @ PKR 12, 101–300 @ PKR 35, 300+ @ PKR 55 (LESCO approximate rates)
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
 

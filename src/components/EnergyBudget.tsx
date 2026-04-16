@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { 
   Zap, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2, 
   Clock, DollarSign, ArrowRight, Calendar, Settings2, 
-  ChevronDown, ChevronUp, Wallet, BarChart3, Target
+  ChevronDown, ChevronUp, Wallet, BarChart3, Target, Layers
 } from 'lucide-react';
 import { startOfDay, endOfDay, startOfMonth, endOfMonth, subMonths, format, differenceInHours, eachDayOfInterval, isSameDay } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EnergyDataPoint } from '@/hooks/useEnergyData';
+import { calculateSlabCost, SlabTier } from '@/hooks/useSettings';
 import { cn } from '@/lib/utils';
 
 interface EnergyBudgetProps {
@@ -23,6 +24,8 @@ interface EnergyBudgetProps {
     electricityRate: number;
     currencySymbol: string;
     budgetAlerts: boolean;
+    useSlabPricing: boolean;
+    slabTiers: SlabTier[];
   };
   onUpdateSettings: (settings: Partial<EnergyBudgetProps['settings']>) => void;
   isLoading?: boolean;
@@ -194,11 +197,17 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
   const budgetUsedPercent = budgetKwh > 0 ? Math.min(100, (stats.totalKwh / budgetKwh) * 100) : 0;
   const isOverBudget = budgetKwh > 0 && stats.totalKwh > budgetKwh;
 
-  // Cost — always monthly based
+  // Cost — slab or flat rate
   const rate = settings.electricityRate;
   const symbol = settings.currencySymbol;
-  const thisMonthCost = thisMonthStats.totalKwh * rate;
-  const lastMonthCost = lastMonthStats.totalKwh * rate;
+  const useSlab = settings.useSlabPricing;
+  const slabs = settings.slabTiers;
+
+  const getCost = (units: number) => useSlab ? calculateSlabCost(units, slabs).total : units * rate;
+
+  const thisMonthCost = getCost(thisMonthStats.totalKwh);
+  const lastMonthCost = getCost(lastMonthStats.totalKwh);
+  const thisMonthSlabBreakdown = useSlab ? calculateSlabCost(thisMonthStats.totalKwh, slabs).breakdown : [];
 
   // Comparison vs last month
   const vsLastMonth = lastMonthStats.totalKwh > 0
@@ -414,7 +423,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
             )}
           </div>
 
-          {/* Cost — always monthly based */}
+          {/* Cost — slab or flat rate */}
           <div className="p-4 rounded-xl border border-border/50 bg-card space-y-3 sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-lg bg-emerald-500/10">
@@ -422,7 +431,13 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               </div>
               <div>
                 <p className="text-sm font-semibold">Monthly Cost</p>
-                <p className="text-[10px] text-muted-foreground">{symbol} {rate}/Unit</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {useSlab ? (
+                    <span className="flex items-center gap-1"><Layers className="w-2.5 h-2.5" /> WAPDA Slab Pricing</span>
+                  ) : (
+                    <>{symbol} {rate}/Unit (flat)</>
+                  )}
+                </p>
               </div>
             </div>
             <div className="space-y-2">
@@ -430,9 +445,27 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               <div className="flex justify-between items-baseline">
                 <span className="text-xs text-muted-foreground">This month so far</span>
                 <span className="font-bold text-lg tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {symbol} {thisMonthCost.toFixed(2)}
+                  {symbol} {thisMonthCost.toFixed(0)}
                 </span>
               </div>
+
+              {/* Slab breakdown */}
+              {useSlab && thisMonthSlabBreakdown.length > 0 && (
+                <div className="space-y-1 p-2 rounded-lg bg-muted/30 border border-border/30">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Slab Breakdown</p>
+                  {thisMonthSlabBreakdown.map((b, i) => (
+                    <div key={i} className="flex justify-between text-[11px]">
+                      <span className="text-muted-foreground">
+                        {b.tier.from}–{b.tier.to ?? '∞'} Units × {symbol} {b.tier.rate}
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {b.units.toFixed(1)} Units = {symbol} {b.cost.toFixed(0)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Projected full month */}
               {thisMonthStats.totalKwh > 0 && (
                 <div className="flex justify-between items-baseline">
@@ -442,7 +475,8 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
                       const now = new Date();
                       const dayOfMonth = now.getDate();
                       const daysInMonth = endOfMonth(now).getDate();
-                      return ((thisMonthCost / dayOfMonth) * daysInMonth).toFixed(0);
+                      const projectedUnits = (thisMonthStats.totalKwh / dayOfMonth) * daysInMonth;
+                      return getCost(projectedUnits).toFixed(0);
                     })()}
                   </span>
                 </div>
@@ -451,16 +485,16 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
               {lastMonthStats.readings > 0 && (
                 <div className="flex justify-between items-baseline">
                   <span className="text-xs text-muted-foreground">Last month total</span>
-                  <span className="font-semibold text-sm tabular-nums">{symbol} {lastMonthCost.toFixed(2)}</span>
+                  <span className="font-semibold text-sm tabular-nums">{symbol} {lastMonthCost.toFixed(0)}</span>
                 </div>
               )}
-              {/* Avg monthly (when we have last month data) */}
+              {/* Avg monthly */}
               {lastMonthStats.readings > 0 && (
                 <div className="pt-1 border-t border-border/50">
                   <div className="flex justify-between items-baseline">
                     <span className="text-xs text-muted-foreground">Avg monthly</span>
                     <span className="font-bold text-base tabular-nums">
-                      {symbol} {(((thisMonthStats.totalKwh + lastMonthStats.totalKwh) / 2) * rate).toFixed(0)}
+                      {symbol} {getCost((thisMonthStats.totalKwh + lastMonthStats.totalKwh) / 2).toFixed(0)}
                     </span>
                   </div>
                 </div>
@@ -510,7 +544,7 @@ export const EnergyBudget = ({ data, settings, onUpdateSettings, isLoading }: En
                         <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
                           <p className="font-semibold">{d.date}</p>
                           <p className="text-muted-foreground">{d.kwh.toFixed(3)} Units</p>
-                          <p className="text-muted-foreground">{symbol} {(d.kwh * rate).toFixed(2)}</p>
+                          <p className="text-muted-foreground">{symbol} {getCost(d.kwh).toFixed(2)}</p>
                         </div>
                       );
                     }}
