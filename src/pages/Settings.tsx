@@ -301,6 +301,91 @@ const Settings = () => {
             </CardContent>
           </Card>
 
+          {/* Taxes & Surcharges Card (LESCO/WAPDA-style) */}
+          <Card className="border-border/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Wallet className="w-5 h-5 text-amber-500" />
+                Taxes & Surcharges (LESCO/WAPDA)
+              </CardTitle>
+              <CardDescription>
+                Add government taxes, FPA, and fixed monthly fees for an accurate Pakistani electricity bill
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fpaPerUnit">Fuel Price Adjustment (FPA)</Label>
+                  <div className="flex gap-2">
+                    <Input id="fpaPerUnit" type="number" step={0.01} value={fpaPerUnit}
+                      onChange={(e) => setFpaPerUnit(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs whitespace-nowrap">{currencySymbol}/Unit</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Monthly fuel adjustment from NEPRA</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="qtaPerUnit">Quarterly Tariff Adjustment (QTA)</Label>
+                  <div className="flex gap-2">
+                    <Input id="qtaPerUnit" type="number" step={0.01} value={qtaPerUnit}
+                      onChange={(e) => setQtaPerUnit(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs whitespace-nowrap">{currencySymbol}/Unit</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Quarterly adjustment surcharge</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="financeCostPerUnit">Financing Cost</Label>
+                  <div className="flex gap-2">
+                    <Input id="financeCostPerUnit" type="number" step={0.01} value={financeCostPerUnit}
+                      onChange={(e) => setFinanceCostPerUnit(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs whitespace-nowrap">{currencySymbol}/Unit</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">e.g., FC Surcharge / TR Surcharge</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="electricityDutyPct">Electricity Duty</Label>
+                  <div className="flex gap-2">
+                    <Input id="electricityDutyPct" type="number" step={0.1} value={electricityDutyPct}
+                      onChange={(e) => setElectricityDutyPct(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs">%</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Provincial duty (typically 1.5%)</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gstPct">General Sales Tax (GST)</Label>
+                  <div className="flex gap-2">
+                    <Input id="gstPct" type="number" step={0.5} value={gstPct}
+                      onChange={(e) => setGstPct(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs">%</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Federal GST (currently 18%)</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ptvFee">PTV License Fee</Label>
+                  <div className="flex gap-2">
+                    <Input id="ptvFee" type="number" step={1} value={ptvFee}
+                      onChange={(e) => setPtvFee(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs whitespace-nowrap">{currencySymbol}/mo</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Fixed PTV license (typically PKR 35)</p>
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="meterRent">Meter Rent</Label>
+                  <div className="flex gap-2">
+                    <Input id="meterRent" type="number" step={1} value={meterRent}
+                      onChange={(e) => setMeterRent(Number(e.target.value) || 0)} className="font-mono" />
+                    <span className="flex items-center text-muted-foreground px-2 text-xs whitespace-nowrap">{currencySymbol}/mo</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Fixed monthly meter rent (typically PKR 25)</p>
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/50 border border-border/50">
+                <p className="text-xs text-muted-foreground">
+                  💡 Check your latest LESCO/WAPDA bill for current FPA & QTA rates — they change monthly.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Power Threshold Card */}
           <Card className="border-border/50">
             <CardHeader>
