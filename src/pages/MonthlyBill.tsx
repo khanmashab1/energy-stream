@@ -74,38 +74,121 @@ const MonthlyBill = () => {
 
   const handlePrint = () => window.print();
 
-  const handleDownload = () => {
-    const lines = [
-      `Bill Number: ${billNumber}`,
-      `Period: ${format(start, 'MMM d, yyyy')} - ${format(end, 'MMM d, yyyy')}`,
-      `Customer: ${user?.email ?? 'N/A'}`,
-      `Units Consumed: ${units.toFixed(2)}`,
-      ``,
-      `--- Slab Breakdown ---`,
-      ...bill.slabBreakdown.map(b =>
-        `  ${b.tier.from}-${b.tier.to ?? '∞'} Units @ ${symbol} ${b.tier.rate}/Unit × ${b.units.toFixed(2)} = ${symbol} ${b.cost.toFixed(2)}`
-      ),
-      ``,
-      `Energy Cost:           ${symbol} ${bill.energyCost.toFixed(2)}`,
-      `FPA:                   ${symbol} ${bill.fpaCharges.toFixed(2)}`,
-      `QTA:                   ${symbol} ${bill.qtaCharges.toFixed(2)}`,
-      `Financing Cost:        ${symbol} ${bill.financeCost.toFixed(2)}`,
-      `Subtotal:              ${symbol} ${bill.subtotalBeforeTax.toFixed(2)}`,
-      `Electricity Duty:      ${symbol} ${bill.electricityDuty.toFixed(2)}`,
-      `GST:                   ${symbol} ${bill.gst.toFixed(2)}`,
-      `PTV Fee:               ${symbol} ${bill.ptvFee.toFixed(2)}`,
-      `Meter Rent:            ${symbol} ${bill.meterRent.toFixed(2)}`,
-      `------------------------------------`,
-      `TOTAL PAYABLE:         ${symbol} ${bill.totalPayable.toFixed(2)}`,
-      `After Due Date (+10%): ${symbol} ${lateAmount.toFixed(2)}`,
-    ].join('\n');
-    const blob = new Blob([lines], { type: 'text/plain;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `bill-${format(start, 'yyyy-MM')}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleDownload = async () => {
+    const { jsPDF } = await import('jspdf');
+    const autoTable = (await import('jspdf-autotable')).default;
+
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 40;
+    let y = margin;
+
+    // Header
+    doc.setFontSize(20);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Energy Monitor', margin, y);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Smart Electricity Bill', margin, y + 16);
+
+    // Bill meta (right aligned)
+    doc.setFontSize(10);
+    doc.text(`Bill #: ${billNumber}`, pageWidth - margin, y, { align: 'right' });
+    doc.text(`Period: ${format(start, 'MMM d')} - ${format(end, 'MMM d, yyyy')}`, pageWidth - margin, y + 14, { align: 'right' });
+    doc.text(`Issued: ${format(new Date(), 'MMM d, yyyy')}`, pageWidth - margin, y + 28, { align: 'right' });
+    doc.text(`Due: ${format(dueDate, 'MMM d, yyyy')}`, pageWidth - margin, y + 42, { align: 'right' });
+
+    y += 70;
+    doc.setDrawColor(0);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 16;
+
+    // Customer
+    doc.setFont('helvetica', 'bold');
+    doc.text('Customer:', margin, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(user?.email ?? 'Guest', margin + 60, y);
+    y += 16;
+    doc.text(`Units Consumed: ${units.toFixed(2)} Units`, margin, y);
+    doc.text(`Pricing Mode: ${settings.useSlabPricing ? 'Slab' : 'Flat'}`, margin + 220, y);
+    y += 20;
+
+    // Slab breakdown table
+    doc.setFont('helvetica', 'bold');
+    doc.text('Energy Charges Breakdown', margin, y);
+    y += 8;
+    autoTable(doc, {
+      startY: y,
+      head: [['Slab', 'Units', `Rate (${symbol}/Unit)`, `Amount (${symbol})`]],
+      body: bill.slabBreakdown.length === 0
+        ? [['No consumption data for this period', '', '', '']]
+        : bill.slabBreakdown.map(b => [
+            `${b.tier.from} - ${b.tier.to ?? '∞'} Units`,
+            b.units.toFixed(2),
+            b.tier.rate.toFixed(2),
+            b.cost.toFixed(2),
+          ]),
+      foot: [['', '', 'Energy Cost Subtotal', bill.energyCost.toFixed(2)]],
+      theme: 'striped',
+      headStyles: { fillColor: [40, 40, 40] },
+      footStyles: { fillColor: [240, 240, 240], textColor: 20, fontStyle: 'bold' },
+      margin: { left: margin, right: margin },
+      styles: { fontSize: 9 },
+    });
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
+
+    // Charges & taxes table
+    doc.setFont('helvetica', 'bold');
+    doc.text('Surcharges, Taxes & Fees', margin, y);
+    y += 8;
+    autoTable(doc, {
+      startY: y,
+      body: [
+        [`Fuel Price Adjustment (FPA) - ${units.toFixed(2)} x ${symbol} ${settings.fpaPerUnit.toFixed(2)}`, `${symbol} ${bill.fpaCharges.toFixed(2)}`],
+        [`Quarterly Tariff Adjustment (QTA) - ${units.toFixed(2)} x ${symbol} ${settings.qtaPerUnit.toFixed(2)}`, `${symbol} ${bill.qtaCharges.toFixed(2)}`],
+        [`Financing Cost - ${units.toFixed(2)} x ${symbol} ${settings.financeCostPerUnit.toFixed(2)}`, `${symbol} ${bill.financeCost.toFixed(2)}`],
+        [{ content: 'Subtotal (before tax)', styles: { fontStyle: 'bold', halign: 'right' } }, { content: `${symbol} ${bill.subtotalBeforeTax.toFixed(2)}`, styles: { fontStyle: 'bold' } }],
+        [`Electricity Duty (${settings.electricityDutyPct}%)`, `${symbol} ${bill.electricityDuty.toFixed(2)}`],
+        [`General Sales Tax / GST (${settings.gstPct}%)`, `${symbol} ${bill.gst.toFixed(2)}`],
+        ['PTV License Fee', `${symbol} ${bill.ptvFee.toFixed(2)}`],
+        ['Meter Rent', `${symbol} ${bill.meterRent.toFixed(2)}`],
+      ],
+      theme: 'grid',
+      margin: { left: margin, right: margin },
+      styles: { fontSize: 9 },
+      columnStyles: { 1: { halign: 'right', cellWidth: 100 } },
+    });
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 20;
+
+    // Totals box
+    doc.setDrawColor(0);
+    doc.setLineWidth(1.5);
+    doc.rect(margin, y, pageWidth - margin * 2, 60);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total Payable Within Due Date', margin + 12, y + 22);
+    doc.setFontSize(14);
+    doc.text(`${symbol} ${bill.totalPayable.toFixed(2)}`, pageWidth - margin - 12, y + 22, { align: 'right' });
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Payable After Due Date (+10% surcharge)', margin + 12, y + 46);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`${symbol} ${lateAmount.toFixed(2)}`, pageWidth - margin - 12, y + 46, { align: 'right' });
+
+    // Footer note
+    y += 80;
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(120);
+    doc.text(
+      'This is a computer-generated estimate based on your meter readings. For official billing, refer to your LESCO/WAPDA bill.',
+      pageWidth / 2,
+      y,
+      { align: 'center', maxWidth: pageWidth - margin * 2 }
+    );
+    doc.text(`Generated on ${format(new Date(), 'PPpp')}`, pageWidth / 2, y + 14, { align: 'center' });
+
+    doc.save(`bill-${format(start, 'yyyy-MM')}.pdf`);
   };
 
   return (
