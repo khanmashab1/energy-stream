@@ -22,6 +22,14 @@ interface Settings {
   budgetAlerts: boolean;
   useSlabPricing: boolean;
   slabTiers: SlabTier[];
+  // Taxes & surcharges (LESCO/WAPDA-style)
+  fpaPerUnit: number;
+  qtaPerUnit: number;
+  electricityDutyPct: number;
+  gstPct: number;
+  ptvFee: number;
+  meterRent: number;
+  financeCostPerUnit: number;
 }
 
 const DEFAULT_SLAB_TIERS: SlabTier[] = [
@@ -46,6 +54,13 @@ const DEFAULT_SETTINGS: Settings = {
   budgetAlerts: true,
   useSlabPricing: true,
   slabTiers: DEFAULT_SLAB_TIERS,
+  fpaPerUnit: 0,
+  qtaPerUnit: 0,
+  electricityDutyPct: 1.5,
+  gstPct: 18,
+  ptvFee: 35,
+  meterRent: 25,
+  financeCostPerUnit: 0,
 };
 
 export function calculateSlabCost(units: number, slabs: SlabTier[]): { total: number; breakdown: { tier: SlabTier; units: number; cost: number }[] } {

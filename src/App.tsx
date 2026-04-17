@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Settings from "./pages/Settings";
 import Admin from "./pages/Admin";
 import Devices from "./pages/Devices";
+import MonthlyBill from "./pages/MonthlyBill";
 import NotFound from "./pages/NotFound";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
@@ -52,6 +53,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Devices />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/bill" 
+              element={
+                <ProtectedRoute>
+                  <MonthlyBill />
                 </ProtectedRoute>
               } 
             />
