@@ -32,6 +32,13 @@ const Settings = () => {
   const [budgetAlerts, setBudgetAlerts] = useState(settings.budgetAlerts);
   const [useSlabPricing, setUseSlabPricing] = useState(settings.useSlabPricing);
   const [slabTiers, setSlabTiers] = useState<SlabTier[]>(settings.slabTiers);
+  const [fpaPerUnit, setFpaPerUnit] = useState(settings.fpaPerUnit);
+  const [qtaPerUnit, setQtaPerUnit] = useState(settings.qtaPerUnit);
+  const [electricityDutyPct, setElectricityDutyPct] = useState(settings.electricityDutyPct);
+  const [gstPct, setGstPct] = useState(settings.gstPct);
+  const [ptvFee, setPtvFee] = useState(settings.ptvFee);
+  const [meterRent, setMeterRent] = useState(settings.meterRent);
+  const [financeCostPerUnit, setFinanceCostPerUnit] = useState(settings.financeCostPerUnit);
 
   const handleSave = () => {
     updateSettings({
@@ -50,6 +57,13 @@ const Settings = () => {
       budgetAlerts,
       useSlabPricing,
       slabTiers,
+      fpaPerUnit,
+      qtaPerUnit,
+      electricityDutyPct,
+      gstPct,
+      ptvFee,
+      meterRent,
+      financeCostPerUnit,
     });
     toast.success('Settings saved successfully!');
   };
@@ -70,6 +84,13 @@ const Settings = () => {
     setBudgetAlerts(DEFAULT_SETTINGS.budgetAlerts);
     setUseSlabPricing(DEFAULT_SETTINGS.useSlabPricing);
     setSlabTiers(DEFAULT_SETTINGS.slabTiers);
+    setFpaPerUnit(DEFAULT_SETTINGS.fpaPerUnit);
+    setQtaPerUnit(DEFAULT_SETTINGS.qtaPerUnit);
+    setElectricityDutyPct(DEFAULT_SETTINGS.electricityDutyPct);
+    setGstPct(DEFAULT_SETTINGS.gstPct);
+    setPtvFee(DEFAULT_SETTINGS.ptvFee);
+    setMeterRent(DEFAULT_SETTINGS.meterRent);
+    setFinanceCostPerUnit(DEFAULT_SETTINGS.financeCostPerUnit);
     resetSettings();
     toast.info('Settings reset to defaults');
   };
